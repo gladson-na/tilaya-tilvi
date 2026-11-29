@@ -52,8 +52,18 @@ def chat(messages, models=TEXT_MODELS, *, max_tokens=400, temperature=0.3, json_
             if left < 2:
                 raise GroqError(last + " (out of time)")
             try:
-                r = requests.post(URL, headers={"Authorization": f"Bearer {key}"}, timeout=left,
-                                  json=_body(model, messages, max_tokens, temperature, json_mode, tools, extras))
+                body = _body(model, messages, max_tokens, temperature, json_mode, tools, extras)
+                r = requests.post(URL, headers={"Authorization": f"Bearer {key}"}, timeout=left, json=body)
+                if r.status_code == 429:  # busy for a moment: wait the few seconds Groq asks for, once, then try again
+                    try:
+                        wait = float(r.headers.get("retry-after", "2"))
+                    except (TypeError, ValueError):
+                        wait = 2.0
+                    left = end - time.monotonic()
+                    if wait <= min(8.0, left - 4):
+                        time.sleep(wait + 0.3)
+                        r = requests.post(URL, headers={"Authorization": f"Bearer {key}"},
+                                          timeout=max(end - time.monotonic(), 2), json=body)
             except requests.RequestException as e:
                 last = f"{model}: {type(e).__name__}"
                 break
