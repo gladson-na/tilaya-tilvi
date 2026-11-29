@@ -317,6 +317,22 @@ def test_talk_stream_makes_voices_in_parallel_and_keeps_order(monkeypatch):
     assert took < 1.1  # one after another would take 1.6 s
 
 
+def test_well_known_facts_skip_the_web(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("web used")
+    monkeypatch.setattr(tools, "web_answer", boom)
+    for q in ["What is the capital of Odisha?", "What is the full form of ISRO?", "Who invented the telephone?",
+              "How many days are there in a leap year?", "What is the boiling point of water?", "ओडिशा की राजधानी क्या है?"]:
+        assert tools.context_for([{"role": "user", "content": q}])["intent"] is None, q
+
+
+def test_changing_facts_still_use_the_web(monkeypatch):
+    monkeypatch.setattr(tools, "web_answer", lambda *a, **k: "ANSWER")
+    for q in ["Who is the current Chief Minister of Maharashtra?", "What is the capital of India's richest state today?",
+              "Latest news about ISRO", "Who is the CEO of Google now?"]:
+        assert tools.context_for([{"role": "user", "content": q}])["intent"] == "live", q
+
+
 def test_health_wakes_server():
     from tilda import server
     import tilda.server as srv
@@ -986,8 +1002,8 @@ def test_money_follows_the_country():
 
 # ---- a wide set of everyday and world questions: each must reach the right tool, so nothing is answered from memory by mistake
 WIDE={
-"live":["who won the IPL match yesterday","IPL points table","India vs Australia score","petrol price today","gold rate today","dollar to rupee today","Bitcoin price now","Sensex today","latest news","air quality near me","is there traffic near Andheri","nearest petrol pump","closest ATM","best restaurant near me","pharmacy open now","train status of 12951","next metro from Indiranagar to MG Road","Bangalore weather this week","what is the weather in Tokyo","flight from Dubai to London price","how do I get from Heathrow to central London","London Tube fare","New York subway hours","who is the prime minister of Japan","who is the CEO of Google","when is Diwali this year","Ola cab fare to airport","Zomato offers today","cricket world cup winner","election results","earthquake today","rain forecast Delhi","how much is a Big Mac in India","cheapest phone under 15000","iPhone 16 price in India","Aadhaar update how to","how to apply for PAN card","how to renew passport","GST rate on restaurants","current repo rate","what is the price of tomatoes today","how many calories in a samosa","is Maggi healthy","how much sugar in Coke","is Dettol safe for kids","what are the side effects of cetirizine","how many protein in an egg","is it ok to eat banana at night","what is the capital of Peru","who built the Taj Mahal","how tall is Mount Everest","what is photosynthesis","how does a vaccine work","what is inflation","how to make tea","how to tie a tie","how to lose weight","what is GDP of India","population of India","how far is the moon","when did India get independence","who invented the telephone","what is the speed of light","how do I open a bank account","how to fill a cheque","how to book a train ticket on IRCTC","how to book a doctor appointment","best time to visit Goa","things to do in Bangalore","visa for Dubai from India","hotels in Paris","how do I reach Majestic from Whitefield by metro","BMTC bus to airport","what to eat in Chennai","Kolkata metro timings"],
-"none":["tell me a joke","hello","thank you","good morning","how are you","tell me a story","write me a poem","what time is it","translate good morning to Hindi","sing a song","I am sad","you are great","say hello in Tamil","who are you","what can you do","bye"],
+"live":["who won the IPL match yesterday","IPL points table","India vs Australia score","petrol price today","gold rate today","dollar to rupee today","Bitcoin price now","Sensex today","latest news","air quality near me","is there traffic near Andheri","nearest petrol pump","closest ATM","best restaurant near me","pharmacy open now","train status of 12951","next metro from Indiranagar to MG Road","Bangalore weather this week","what is the weather in Tokyo","flight from Dubai to London price","how do I get from Heathrow to central London","London Tube fare","New York subway hours","who is the prime minister of Japan","who is the CEO of Google","when is Diwali this year","Ola cab fare to airport","Zomato offers today","cricket world cup winner","election results","earthquake today","rain forecast Delhi","how much is a Big Mac in India","cheapest phone under 15000","iPhone 16 price in India","Aadhaar update how to","how to apply for PAN card","how to renew passport","GST rate on restaurants","current repo rate","what is the price of tomatoes today","how many calories in a samosa","is Maggi healthy","how much sugar in Coke","is Dettol safe for kids","what are the side effects of cetirizine","how many protein in an egg","is it ok to eat banana at night","who built the Taj Mahal","how tall is Mount Everest","what is photosynthesis","how does a vaccine work","what is inflation","how to make tea","how to tie a tie","how to lose weight","what is GDP of India","population of India","how far is the moon","when did India get independence","how do I open a bank account","how to fill a cheque","how to book a train ticket on IRCTC","how to book a doctor appointment","best time to visit Goa","things to do in Bangalore","visa for Dubai from India","hotels in Paris","how do I reach Majestic from Whitefield by metro","BMTC bus to airport","what to eat in Chennai","Kolkata metro timings"],
+"none":["what is the capital of Peru","who invented the telephone","what is the speed of light","tell me a joke","hello","thank you","good morning","how are you","tell me a story","write me a poem","what time is it","translate good morning to Hindi","sing a song","I am sad","you are great","say hello in Tamil","who are you","what can you do","bye"],
 "calc":["what is 25 times 4","12 plus 30","divide 100 by 8","total of 250 and 399 and 40","15 percent of 2000"],
 "distance":["how far is Churchgate","distance to the airport","how long to reach Gateway of India","how far is Majestic from here","how far is Heathrow"],
 "weather":["what is the weather","will it rain today","temperature now"],
