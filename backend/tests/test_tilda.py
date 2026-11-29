@@ -826,6 +826,14 @@ def test_faithful_translation_keeps_paragraphs(monkeypatch):
     assert tools._faithful("100% Vegetarian\n\nSalt 6.5g", "hi-IN", "Hindi") == "T:100% Vegetarian\n\nT:Salt 6.5g"
 
 
+def test_faithful_uses_exact_model_for_latin_labels(monkeypatch):
+    import tilda.translate as tr
+    seen = []
+    monkeypatch.setattr(tr, "translate", lambda t, s, g, k=None: seen.append(s) or "T")
+    tools._faithful("PARLE-G Biscuits MRP Rs. 10\n\nसामग्री: गेहूँ का आटा", "ta-IN", "Tamil")
+    assert seen == ["en-IN", "auto"]
+
+
 def test_ask_route_demo_and_input_check(monkeypatch):
     monkeypatch.setenv("TILDA_FAKE", "1")
     import tilda.server as srv

@@ -339,7 +339,10 @@ def _faithful(original: str, target_lang: str, lang_name: str) -> str:
         return ""
 
     def one(p):
-        return translate(p.replace("\n", ". "), "auto", target_lang).strip()
+        # Latin-script paragraphs go through the exact model ("en-IN"): the auto-detect model drops brand names and invents numbers
+        letters = [c for c in p if c.isalpha()]
+        latin = bool(letters) and sum(1 for c in letters if ord(c) < 0x250) / len(letters) > 0.8
+        return translate(p.replace("\n", ". "), "en-IN" if latin else "auto", target_lang).strip()
     try:
         with ThreadPoolExecutor(max_workers=4) as ex:
             return "\n\n".join(ex.map(one, paras)).strip()
