@@ -50,6 +50,13 @@ LIVE_RE = re.compile(
     r"आज|कल|ताज़ा|ताजा|खबर|समाचार|भाव|दाम|कीमत|स्कोर|नतीजा|रिज़ल्ट|ट्रेन|फ्लाइट|कितना समय|कितनी देर|कब है|ଆଜି|ଖବର|ଦାମ", re.I)
 
 
+# well-known facts that never change: answered straight from the model, no web trip (a web look-up can take 5 to 15 seconds)
+STATIC_RE = re.compile(
+    r"\b(capital of|full form of|meaning of|define|definition of|synonyms? (?:of|for)|opposite of|who (?:invented|discovered|wrote|painted|composed|founded)|"
+    r"boiling point|freezing point|speed of light|chemical formula|national (?:animal|bird|flower|anthem|language|fruit|game)|"
+    r"how many (?:days|hours|minutes|seconds|months|weeks|continents|planets)|square root|how do you (?:spell|pronounce))\b|राजधानी|पूरा नाम|मतलब", re.I)
+
+
 NEARBY_RE = re.compile(
     r"\b(near me|nearby|nearest|closest|close to me|around here|around me|in my area|my location|hospital|clinic|pharmacy|chemist|doctor|restaurant|hotel|hostel|atm|bank|petrol pump|police|"
     r"bus stop|station|supermarket|shop|temple|church|mosque|school|college)\b|"
@@ -255,7 +262,7 @@ def web_answer(question: str, lang_name: str = "English", where: str = "", cc: s
              "Give the date or time of the information when it matters. If you cannot find it, say so. Today is " + now_text() + "." + money_rule(cc) + where},
             {"role": "user", "content": question}]
     try:
-        return groq.chat(msgs, groq.WEB_MODELS, max_tokens=350, temperature=0.1, tools=[{"type": "browser_search"}], timeout=30)
+        return groq.chat(msgs, groq.WEB_MODELS, max_tokens=350, temperature=0.1, tools=[{"type": "browser_search"}], timeout=14)
     except groq.GroqError as e:
         note_err("web", e)
     # live search failed: answer from what the model knows, and say so, rather than giving up
@@ -263,7 +270,7 @@ def web_answer(question: str, lang_name: str = "English", where: str = "", cc: s
         plain = [{"role": "system", "content": "Answer in at most three short sentences, plain words, no links, no markdown. "
                   "Live search is down, so say that this is from general knowledge and may be out of date, and give a typical figure or range if you know one. "
                   "If you do not know, say so. Today is " + now_text() + "." + where}, {"role": "user", "content": question}]
-        return groq.chat(plain, groq.TEXT_MODELS, max_tokens=250, temperature=0.1, timeout=20)
+        return groq.chat(plain, groq.TEXT_MODELS, max_tokens=250, temperature=0.1, timeout=10)
     except groq.GroqError as e:
         note_err("web_plain", e)
         raise ToolError("web search failed (" + str(e) + ")")
@@ -451,7 +458,8 @@ def context_for(messages, lat=None, lon=None) -> dict:
             if lat is None or lon is None:
                 return {"intent": "weather", "extra": "LIVE DATA: the user's location is not shared, so you cannot check the weather. Say that, and ask which area they are in."}
             return {"intent": "weather", "extra": "LIVE DATA: " + weather(lat, lon)}
-        if (LIVE_RE.search(last) or NEARBY_RE.search(last) or (INFO_RE.search(last) and len(last.split()) >= 3)) and not _is_sum(last) and not CHAT_RE.search(last):
+        static = bool(STATIC_RE.search(last)) and not LIVE_RE.search(last) and not NEARBY_RE.search(last)
+        if (LIVE_RE.search(last) or NEARBY_RE.search(last) or (INFO_RE.search(last) and len(last.split()) >= 3)) and not static and not _is_sum(last) and not CHAT_RE.search(last):
             where, cc = "", ""
             if lat is not None and lon is not None:
                 area, cc = geo_info(lat, lon)
