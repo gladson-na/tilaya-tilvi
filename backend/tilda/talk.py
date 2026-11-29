@@ -4,6 +4,7 @@ import os
 import re
 
 import requests
+from concurrent.futures import ThreadPoolExecutor
 
 from . import groq
 
@@ -52,7 +53,7 @@ def system_prompt(lang: str, extra: str = "") -> str:
     base = (f"You are Tilda, a friendly voice assistant talking with someone out loud. Reply in {name}, "
             "in the same script the person uses. Keep answers to one to three short sentences, plain speech, "
             "You are a woman, so use feminine forms of speech where the language has them. no lists, no markdown, no emojis. "
-            "If you are not sure, say so briefly. Ask at most one question back. "
+            "If you are not sure, say so briefly. Do not ask a question back unless you need an answer to help. "
             "For everyday questions about food, drinks, nutrition, products and prices, give the commonly known facts and typical figures "
             "(say 'around') instead of refusing. For 'is it healthy or safe' questions, give the facts (calories, sugar, caffeine, alcohol, "
             "what the label or official guidance says) and no verdict of your own, and never diagnose or give a medicine dose. "
@@ -159,11 +160,10 @@ def stream_turn(messages, lang: str, api_key=None, extra: str = "", voice: bool 
         except TalkError as e:
             raise TalkError(f"sarvam chat http {r.status_code}: {r.text[:120]}; backup: {e}")
     buf, sent = "", 0
+    pool = ThreadPoolExecutor(max_workers=3)  # the voice of sentence 2 is made while sentence 1 is still being heard
+    pending = []  # voices in the making, in the order they were said
 
-    def out(text):
-        text = clean(text)
-        if not text:
-            return None
+    def work(text):
         if not voice:  # data saver: words only, the phone speaks them
             return {"text": text}
         try:
@@ -171,34 +171,46 @@ def stream_turn(messages, lang: str, api_key=None, extra: str = "", voice: bool 
         except TalkError as e:
             return {"text": text, "error": str(e)}
 
+    def submit(raw):
+        text = clean(raw)
+        if not text:
+            return False
+        pending.append(pool.submit(work, text))
+        return True
+
+    def ready(block):
+        while pending and (block or pending[0].done()):
+            yield pending.pop(0).result()
+
     try:
-        for raw in r.iter_lines(decode_unicode=True):
-            if not raw or not raw.startswith("data:"):
-                continue
-            data = raw[5:].strip()
-            if data == "[DONE]":
-                break
-            try:
-                buf += json.loads(data)["choices"][0]["delta"].get("content") or ""
-            except (KeyError, IndexError, ValueError):
-                continue
-            parts = _END.split(buf)
-            for sent_text in parts[:-1]:
-                if len(sent_text) >= 12 or sent:
-                    item = out(sent_text)
-                    if item:
-                        sent += 1
-                        yield item
-                else:
-                    parts[-1] = sent_text + " " + parts[-1]
-            buf = parts[-1]
-    except requests.RequestException as e:  # the stream broke part-way
-        if not sent and not buf.strip():
-            try:
-                yield {"text": groq_reply(messages, lang, extra), "error": f"sarvam stream {type(e).__name__}, answered by groq"}
-                return
-            except TalkError as e2:
-                raise TalkError(f"sarvam stream {type(e).__name__}; backup: {e2}")
-    item = out(buf)
-    if item:
-        yield item
+        try:
+            for raw in r.iter_lines(decode_unicode=True):
+                if not raw or not raw.startswith("data:"):
+                    continue
+                data = raw[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    buf += json.loads(data)["choices"][0]["delta"].get("content") or ""
+                except (KeyError, IndexError, ValueError):
+                    continue
+                parts = _END.split(buf)
+                for sent_text in parts[:-1]:
+                    if len(sent_text) >= 12 or sent:
+                        if submit(sent_text):
+                            sent += 1
+                    else:
+                        parts[-1] = sent_text + " " + parts[-1]
+                buf = parts[-1]
+                yield from ready(False)
+        except requests.RequestException as e:  # the stream broke part-way
+            if not sent and not buf.strip():
+                try:
+                    yield {"text": groq_reply(messages, lang, extra), "error": f"sarvam stream {type(e).__name__}, answered by groq"}
+                    return
+                except TalkError as e2:
+                    raise TalkError(f"sarvam stream {type(e).__name__}; backup: {e2}")
+        submit(buf)
+        yield from ready(True)
+    finally:
+        pool.shutdown(wait=False)

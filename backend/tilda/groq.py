@@ -60,7 +60,7 @@ def chat(messages, models=TEXT_MODELS, *, max_tokens=400, temperature=0.3, json_
                     except (TypeError, ValueError):
                         wait = 2.0
                     left = end - time.monotonic()
-                    if wait <= min(8.0, left - 4):
+                    if wait <= min(5.0, left - 4):
                         time.sleep(wait + 0.3)
                         r = requests.post(URL, headers={"Authorization": f"Bearer {key}"},
                                           timeout=max(end - time.monotonic(), 2), json=body)

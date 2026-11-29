@@ -291,6 +291,32 @@ def test_talk_stream_speaks_sentence_by_sentence(monkeypatch):
     assert all(g["audio"] == "QQ==" for g in got)
 
 
+def test_talk_stream_makes_voices_in_parallel_and_keeps_order(monkeypatch):
+    import time
+    from tilda import talk
+
+    class R:
+        status_code = 200
+        text = ""
+        def iter_lines(self, decode_unicode=True):
+            for w in ["First sentence is here. ", "Second sentence is here. ", "Third sentence is here. ", "Fourth one."]:
+                yield 'data: {"choices":[{"delta":{"content":"%s"}}]}' % w
+            yield "data: [DONE]"
+
+    def slow(t, l, speaker=None, api_key=None):
+        time.sleep(0.4)
+        return "AUD:" + t.split()[0]
+
+    monkeypatch.setattr(talk.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(talk, "speak", slow)
+    monkeypatch.setenv("SARVAM_API_KEY", "k")
+    t0 = time.time()
+    got = list(talk.stream_turn([{"role": "user", "content": "hi"}], "en-IN"))
+    took = time.time() - t0
+    assert [g["audio"] for g in got] == ["AUD:First", "AUD:Second", "AUD:Third", "AUD:Fourth"]
+    assert took < 1.1  # one after another would take 1.6 s
+
+
 def test_health_wakes_server():
     from tilda import server
     import tilda.server as srv
