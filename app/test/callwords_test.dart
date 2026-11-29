@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tilda_app/callwords.dart';
 import 'package:tilda_app/personal_style.dart';
@@ -41,5 +42,14 @@ void main() {
     expect(CallWords.learn('good morning everyone', t), false);
     expect(t.callHeard.contains('suno telda'), true);
     expect(CallWords.strip('Suno Telda open the camera', t), 'open the camera');
+  });
+
+  testWidgets('voice setup shows the phrases and keeps Done locked until practised', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CallWordsScreen(style: PersonalStyle(), onDone: () {})));
+    expect(find.text('Make Tilda recognise you'), findsOneWidget);
+    expect(find.text('Hey Tilda'), findsOneWidget);
+    expect(find.text('Skip for now'), findsOneWidget);
+    final done = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Done'));
+    expect(done.onPressed, isNull);
   });
 }

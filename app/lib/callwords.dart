@@ -132,11 +132,34 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
     setState(() {
       _practising = true;
       _allDone = false;
+      _listening = false;
+      _misses = 0;
       _cnt.clear();
       _i = 0;
       _heard = '';
       _note = '';
     });
+  }
+
+  Future<void> _start() async {
+    if (_listening) await _stt.stop();
+    _begin();
+    await _say();
+  }
+
+  void _back() {
+    if (_listening) _stt.stop();
+    if (_practising && !_allDone) {
+      setState(() {
+        _practising = false;
+        _listening = false;
+        _heard = '';
+        _note = '';
+        _misses = 0;
+      });
+    } else if (widget.onBack != null) {
+      widget.onBack!();
+    }
   }
 
   /// One finished try. [good]: it looked like a call to Tilda and was remembered.
@@ -203,129 +226,179 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kNavy,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (!_allDone && (_practising || widget.onBack != null))
-                IconButton(
-                  onPressed: () {
-                    if (_listening) _stt.stop();
-                    if (_practising) {
-                      setState(() {
-                        _practising = false;
-                        _listening = false;
-                        _heard = '';
-                        _note = '';
-                      });
-                    } else {
-                      widget.onBack!();
-                    }
-                  },
-                  icon: const Icon(Icons.arrow_back, color: kInk, size: 28),
-                  tooltip: 'Back',
-                  padding: EdgeInsets.zero,
-                  alignment: Alignment.centerLeft,
-                ),
-              Expanded(child: _allDone ? _saved() : (_practising ? _practice() : _choose())),
+  Widget build(BuildContext context) {
+    final showBack = (_practising && !_allDone) || widget.onBack != null;
+    return Scaffold(
+      backgroundColor: kBg,
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
+            child: Row(children: [
+              if (showBack)
+                IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')
+              else
+                const SizedBox(width: 14, height: 48),
+              const Text('Voice setup', style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w600)),
             ]),
           ),
-        ),
-      );
-
-  Widget _choose() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('How do you call Tilda?', style: TextStyle(color: kInk, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
-        const SizedBox(height: 6),
-        const Text('Like you call a friend: "Ae Suresh". Pick the ones you use.', style: TextStyle(color: kSub, fontSize: 17, height: 1.35)),
-        const SizedBox(height: 6),
-        const Text('A tick means you practised it three times, so it will work.', style: TextStyle(color: kSub, fontSize: 15)),
-        const SizedBox(height: 14),
-        Wrap(spacing: 10, runSpacing: 10, children: [
-          for (final e in CallWords.options.entries)
-            FilterChip(
-              avatar: widget.style.callTrained.contains(e.key) ? Icon(Icons.check_circle, color: _picked.contains(e.key) ? Colors.white : kPrimary, size: 22) : null,
-              label: Text('${e.value} Tilda', style: TextStyle(fontSize: 19, color: _picked.contains(e.key) ? Colors.white : kInk)),
-              showCheckmark: false,
-              selectedColor: kPrimary,
-              selected: _picked.contains(e.key),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              onSelected: (v) => setState(() => v ? _picked.add(e.key) : _picked.remove(e.key)),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Make Tilda recognise you',
+                    style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.15)),
+                const SizedBox(height: 6),
+                const Text('Pick the ways you call her, then say each one three times.',
+                    style: TextStyle(color: kSub, fontSize: 17, height: 1.35)),
+                const SizedBox(height: 14),
+                Wrap(spacing: 10, runSpacing: 10, children: [
+                  for (final e in CallWords.options.entries)
+                    FilterChip(
+                      avatar: widget.style.callTrained.contains(e.key)
+                          ? Icon(Icons.check_circle, color: _picked.contains(e.key) ? Colors.white : kPrimary, size: 22)
+                          : null,
+                      label: Text('${e.value} Tilda', style: TextStyle(fontSize: 19, color: _picked.contains(e.key) ? Colors.white : kInk)),
+                      showCheckmark: false,
+                      selectedColor: kPrimary,
+                      selected: _picked.contains(e.key),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      onSelected: (v) {
+                        if (_practising) return; // the phrases are fixed while practising: use Start again to change them
+                        setState(() => v ? _picked.add(e.key) : _picked.remove(e.key));
+                      },
+                    ),
+                ]),
+                const SizedBox(height: 18),
+                _card(),
+              ]),
             ),
-        ]),
-        const Spacer(),
-        SizedBox(
-          width: double.infinity,
-          height: 58,
-          child: FilledButton(
-            onPressed: _picked.isEmpty ? null : _begin,
-            child: Text(_picked.isEmpty ? 'Pick at least one' : 'Practise ${_picked.length * 3} times', style: const TextStyle(fontSize: 19)),
           ),
-        ),
-        TextButton(onPressed: _finish, child: const Text('Skip for now', style: TextStyle(color: kSub, fontSize: 16))),
-      ]);
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+            child: Column(children: [
+              SizedBox(
+                width: double.infinity,
+                height: 58,
+                child: FilledButton(onPressed: _allDone ? widget.onDone : null, child: const Text('Done', style: TextStyle(fontSize: 20))),
+              ),
+              if (!_allDone) const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('Done unlocks after all the tries. You can skip any time.', style: TextStyle(color: kSub, fontSize: 14)),
+              ),
+              TextButton(onPressed: _finish, child: const Text('Skip for now', style: TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 
-  Widget _saved() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SizedBox(height: 20),
-        const Icon(Icons.check_circle, color: kPrimary, size: 64),
-        const SizedBox(height: 12),
-        const Text('All set. Saved.', style: TextStyle(color: kInk, fontSize: 30, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text('You can call Tilda with these, any time:', style: TextStyle(color: kSub, fontSize: 18)),
-        const SizedBox(height: 16),
+  Widget _card() {
+    Widget body;
+    if (_allDone) {
+      body = Column(children: [
+        const Icon(Icons.check_circle, color: kPrimary, size: 56),
+        const SizedBox(height: 8),
+        const Text('All set. Saved.', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('You can call Tilda with these, any time:', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
+        const SizedBox(height: 10),
         for (final k in _picked)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(children: [
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(widget.style.callTrained.contains(k) ? Icons.check_circle : Icons.circle_outlined, color: kPrimary),
-              const SizedBox(width: 12),
-              Text('${CallWords.label(k)} Tilda', style: const TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 10),
+              Text('${CallWords.label(k)} Tilda', style: const TextStyle(color: kInk, fontSize: 21, fontWeight: FontWeight.w700)),
             ]),
           ),
-        const Spacer(),
+      ]);
+    } else if (!_practising) {
+      body = Column(children: [
+        const Text('Tap Start, then say each phrase three times.', textAlign: TextAlign.center, style: TextStyle(color: kInk, fontSize: 18, height: 1.3)),
+        const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
-          height: 58,
-          child: FilledButton(onPressed: widget.onDone, child: const Text('Done', style: TextStyle(fontSize: 20))),
-        ),
-      ]);
-
-  Widget _practice() {
-    final done = _i >= _queue.length;
-    final key = done ? '' : _queue[_i];
-    final round = done ? 3 : (_i % 3) + 1;
-    return Column(children: [
-      const SizedBox(height: 10),
-      TildaOrb(state: _listening ? OrbState.listening : OrbState.idle, size: 150),
-      const SizedBox(height: 18),
-      Text('Say: ${CallWords.label(key)} Tilda', style: const TextStyle(color: kInk, fontSize: 30, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      Text('Try $round of 3', style: const TextStyle(color: kSub, fontSize: 18)),
-      const SizedBox(height: 24),
-      if (_heard.isNotEmpty) Text(_heard, textAlign: TextAlign.center, style: const TextStyle(color: kPrimary, fontSize: 24, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 8),
-      if (_note.isNotEmpty) Text(_note, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 17)),
-      if (_misses >= 2 && _heard.isNotEmpty && !_listening)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: OutlinedButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 18))),
-        ),
-      const Spacer(),
-      Semantics(
-        button: true,
-        label: _listening ? 'Listening' : 'Say it now',
-        child: GestureDetector(
-          onTap: _say,
-          child: Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: _listening ? const Color(0xFFB3261E) : kPrimary),
-            child: Icon(_listening ? Icons.graphic_eq : Icons.mic, color: Colors.white, size: 40),
+          height: 54,
+          child: FilledButton(
+            onPressed: _picked.isEmpty ? null : _start,
+            child: Text(_picked.isEmpty ? 'Pick at least one phrase' : 'Start (${_picked.length * 3} tries)', style: const TextStyle(fontSize: 19)),
           ),
         ),
-      ),
-      TextButton(onPressed: _finish, child: const Text('Skip for now', style: TextStyle(color: kSub, fontSize: 16))),
-    ]);
+      ]);
+    } else {
+      final key = _i < _queue.length ? _queue[_i] : '';
+      final round = (_i % 3) + 1;
+      body = Column(children: [
+        Text('Say \u201c${CallWords.label(key)} Tilda\u201d', textAlign: TextAlign.center, style: const TextStyle(color: kInk, fontSize: 27, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 14),
+        Semantics(
+          button: true,
+          label: _listening ? 'Listening' : 'Say it now',
+          child: GestureDetector(
+            onTap: _say,
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: _listening ? const Color(0xFFB3261E) : kPrimary),
+              child: Icon(_listening ? Icons.graphic_eq : Icons.mic, color: Colors.white, size: 40),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(_listening ? 'Listening\u2026' : 'Tap the mic and say it', style: const TextStyle(color: kPrimary, fontSize: 19, fontWeight: FontWeight.w700)),
+        if (_heard.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('Phone heard: \u201c$_heard\u201d', textAlign: TextAlign.center, style: const TextStyle(color: kInk, fontSize: 18)),
+          ),
+        if (_note.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(_note, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 16)),
+          ),
+        if (_misses >= 2 && _heard.isNotEmpty && !_listening)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: OutlinedButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 18))),
+          ),
+        const SizedBox(height: 14),
+        _segments(round),
+        const SizedBox(height: 8),
+        Text('Try $round of 3${_picked.length > 1 ? ' \u00b7 phrase ${(_i ~/ 3) + 1} of ${_picked.length}' : ''}',
+            style: const TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
+        TextButton(onPressed: _start, child: const Text('Start again', style: TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w600))),
+      ]);
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+      decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(24)),
+      child: body,
+    );
   }
+
+  Widget _segments(int round) => Row(children: [
+        for (var n = 1; n <= 3; n++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(children: [
+                Container(
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: n < round ? kPrimary : (n == round ? const Color(0xFF9FD9C5) : const Color(0xFFDADFDD)),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: n < round ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
+                ),
+                const SizedBox(height: 4),
+                Text(n < round ? '$n complete' : (n == round ? (_listening ? '$n listening' : '$n now') : '$n next'),
+                    style: const TextStyle(color: kSub, fontSize: 14)),
+              ]),
+            ),
+          ),
+      ]);
 }
