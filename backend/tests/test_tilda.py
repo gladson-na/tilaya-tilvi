@@ -613,6 +613,23 @@ def test_groq_uses_current_models_and_skips_a_retired_one(monkeypatch):
     assert not any("llama" in m for m in seen)
 
 
+def test_groq_waits_once_on_429_then_answers(monkeypatch):
+    from tilda import groq
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    monkeypatch.setattr(groq.time, "sleep", lambda s: None)
+    calls = []
+
+    class Busy(_GR):
+        headers = {"retry-after": "1"}
+
+    def fake(url, **kw):
+        calls.append(kw["json"]["model"])
+        return Busy(429) if len(calls) == 1 else _GR(200, "done")
+    monkeypatch.setattr(groq.requests, "post", fake)
+    assert groq.chat([{"role": "user", "content": "hi"}]) == "done"
+    assert calls == ["openai/gpt-oss-120b", "openai/gpt-oss-120b"]
+
+
 def test_groq_gives_one_typed_error_on_timeout(monkeypatch):
     from tilda import groq
     monkeypatch.setenv("GROQ_API_KEY", "g")
