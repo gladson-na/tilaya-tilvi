@@ -21,6 +21,20 @@ void main() {
     expect(CallWords.called('Hey Tilda', s), true);
   });
 
+  test('practice accepts the name written in other Indian scripts', () {
+    for (final h in ['ஹே டில்டா', 'హే టిల్డా', 'হে টিল্ডা', 'ହେ ଟିଲଡା', 'ಹೇ ಟಿಲ್ಡಾ', 'ഹേ ടിൽഡാ', 'હે ટિલ્ડા', 'ਹੇ ਟਿਲਡਾ']) {
+      expect(CallWords.learn(h, PersonalStyle()), true, reason: h);
+    }
+    expect(CallWords.learn('good morning everyone', PersonalStyle()), false);
+  });
+
+  test('"that was me" keeps exactly what the engine wrote', () {
+    final t = PersonalStyle();
+    expect(CallWords.learnConfirmed('Hey Zilla.', t), true);
+    expect(CallWords.called('hey zilla open camera', t), true);
+    expect(CallWords.learnConfirmed('one two three four five', t), false);
+  });
+
   test('practice learns how the engine wrote the call', () {
     final t = PersonalStyle();
     expect(CallWords.learn('Suno Telda.', t), true);

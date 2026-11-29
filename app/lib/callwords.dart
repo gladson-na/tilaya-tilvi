@@ -22,6 +22,10 @@ class CallWords {
   static const _name = r'(?:[td][iyeu]l+[dt]?[aeu]r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)';
   static const _calls = r'(?:hey|hi|hello|ae|ay|aye|eh|a|oye|oi|o|oh|arre|are|suno|ok|okay|हे|हेलो|ए|ऐ|ओय|ओ|अरे|सुनो|ओके)';
 
+  // Tamil, Telugu, Bengali, Odia and the other scripts write the name in their own letters: consonant + i/e sign + a few more letters.
+  // Used only in practice (a few words said on purpose); the wake check keeps the strict pattern above.
+  static const _indicName = r'[\u0900-\u0D7F][\u093F\u0947\u09BF\u09C7\u0A3F\u0A47\u0ABF\u0AC7\u0B3F\u0B47\u0BBF\u0BC6\u0BC7\u0C3F\u0C47\u0CBF\u0CC7\u0D3F\u0D47][\u0900-\u0D7F]{1,4}';
+
   static RegExp _re(PersonalStyle s) {
     final learned = s.callHeard.where((e) => e.trim().isNotEmpty).map((e) => RegExp.escape(e.trim().toLowerCase())).toList()
       ..sort((a, b) => b.length.compareTo(a.length));
@@ -45,7 +49,15 @@ class CallWords {
   static bool learn(String heard, PersonalStyle s) {
     final h = heard.trim().toLowerCase().replaceAll(RegExp(r'[,.!?]+$'), '');
     if (h.isEmpty || h.split(RegExp(r'\s+')).length > 4) return false;
-    if (!RegExp(_name, caseSensitive: false, unicode: true).hasMatch(h)) return false;
+    if (!RegExp(_name, caseSensitive: false, unicode: true).hasMatch(h) && !RegExp(_indicName, unicode: true).hasMatch(h)) return false;
+    s.callHeard.add(h);
+    return true;
+  }
+
+  /// The person confirmed "that was Tilda": keep exactly what the engine wrote, whatever the language or spelling.
+  static bool learnConfirmed(String heard, PersonalStyle s) {
+    final h = heard.trim().toLowerCase().replaceAll(RegExp(r'[,.!?]+$'), '');
+    if (h.isEmpty || h.split(RegExp(r'\s+')).length > 4) return false;
     s.callHeard.add(h);
     return true;
   }
@@ -75,6 +87,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
   bool _listening = false;
   String _heard = '';
   String _note = '';
+  int _misses = 0; // tries in a row that did not sound like Tilda
 
   @override
   void initState() {
@@ -126,6 +139,41 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
     });
   }
 
+  /// One finished try. [good]: it looked like a call to Tilda and was remembered.
+  Future<void> _record(String t, bool good) async {
+    if (!mounted) return;
+    setState(() {
+      _listening = false;
+      _heard = t;
+      if (good) {
+        _misses = 0;
+        final k = _queue[_i];
+        final n = (_cnt[k] ?? 0) + 1;
+        _cnt[k] = n;
+        if (n >= 3) {
+          widget.style.callTrained.add(k);
+          _note = 'Got it. "${CallWords.label(k)} Tilda" is ready.';
+        } else {
+          _note = 'Got it.';
+        }
+        _i++;
+      } else {
+        _misses++;
+        _note = _misses >= 2
+            ? 'The phone wrote it differently. If that was you saying it, tap "That was me".'
+            : 'I did not catch Tilda. Please say it again.';
+      }
+    });
+    if (good) await widget.style.save();
+    if (_i >= _queue.length) await _save();
+  }
+
+  /// "That was me": the person says what the phone wrote was their call, so it is kept as it is.
+  Future<void> _useHeard() async {
+    if (_listening || _i >= _queue.length) return;
+    await _record(_heard, CallWords.learnConfirmed(_heard, widget.style));
+  }
+
   Future<void> _say() async {
     if (_listening) return;
     setState(() {
@@ -138,28 +186,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
       onPartial: (t) => setState(() => _heard = t),
       onPhrase: (t) async {
         await _stt.stop();
-        final good = CallWords.learn(t, widget.style);
-        if (!mounted) return;
-        setState(() {
-          _listening = false;
-          _heard = t;
-          if (good) {
-            final k = _queue[_i];
-            final n = (_cnt[k] ?? 0) + 1;
-            _cnt[k] = n;
-            if (n >= 3) {
-              widget.style.callTrained.add(k);
-              _note = 'Got it. "${CallWords.label(k)} Tilda" is ready.';
-            } else {
-              _note = 'Got it.';
-            }
-            _i++;
-          } else {
-            _note = 'I did not catch Tilda. Please say it again.';
-          }
-        });
-        if (good) await widget.style.save();
-        if (_i >= _queue.length) await _save();
+        await _record(t, CallWords.learn(t, widget.style));
       },
       onEnd: (why) {
         if (!mounted) return;
@@ -279,6 +306,11 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
       if (_heard.isNotEmpty) Text(_heard, textAlign: TextAlign.center, style: const TextStyle(color: kPrimary, fontSize: 24, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       if (_note.isNotEmpty) Text(_note, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 17)),
+      if (_misses >= 2 && _heard.isNotEmpty && !_listening)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: OutlinedButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 18))),
+        ),
       const Spacer(),
       Semantics(
         button: true,
