@@ -66,6 +66,18 @@ class CallWords {
     if (RegExp(_name, caseSensitive: false, unicode: true).hasMatch(h) || RegExp(_indicName, unicode: true).hasMatch(h)) return true;
     final words = h.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return false;
+    // The engine often splits the name in two ("hey till the", "Airtel da"): join the letters and look for Tilda inside.
+    final joined = h.replaceAll(RegExp(r'[^a-z]'), '');
+    for (var len = 4; len <= 6; len++) {
+      for (var i = 0; i + len <= joined.length; i++) {
+        final w = joined.substring(i, i + len);
+        if (_lev(w, 'tilda') <= (len == 5 ? 2 : 1) || _lev(w, 'tilde') <= (len == 5 ? 2 : 1)) return true;
+      }
+    }
+    if (words.length >= 2 && words.length <= 4 && RegExp('^$_calls\$', caseSensitive: false, unicode: true).hasMatch(words.first)) {
+      final rest = words.skip(1).join('').replaceAll(RegExp(r'[^a-z]'), '');
+      if (rest.length <= 9 && RegExp(r'^[tdh][aeiuy]l').hasMatch(rest)) return true;
+    }
     final last = words.last.replaceAll(RegExp(r'[^a-zऀ-ൿ]'), '');
     if (last.length >= 3 && (_lev(last, 'tilda') <= 2 || _lev(last, 'tilde') <= 2 || _lev(last, 'dilda') <= 2)) return true;
     if (words.length == 2 && RegExp('^$_calls\$', caseSensitive: false, unicode: true).hasMatch(words.first) && last.length >= 3 && last.length <= 8 && last.contains('l') && 'tdhzskjcg'.contains(last[0])) return true;
@@ -76,6 +88,7 @@ class CallWords {
   static bool learn(String heard, PersonalStyle s) {
     final h = heard.trim().toLowerCase().replaceAll(RegExp(r'[,.!?]+$'), '');
     if (h.isEmpty || h.split(RegExp(r'\s+')).length > 4) return false;
+    if (RegExp('^$_calls\$', caseSensitive: false, unicode: true).hasMatch(h)) return true; // only "hey": a try, but not kept as a wake phrase
     if (!_looksLikeCall(h)) return false;
     s.callHeard.add(h);
     return true;
@@ -257,7 +270,9 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     });
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    final good = t.trim().isNotEmpty && CallWords.learn(t, widget.style);
+    var good = t.trim().isNotEmpty && CallWords.learn(t, widget.style);
+    // Two misses in a row with real words: it is how this phone writes this voice, so keep it and move on.
+    if (!good && _misses >= 1 && t.trim().isNotEmpty && CallWords.learnConfirmed(t, widget.style)) good = true;
     setState(() {
       _proc = false;
       if (good) {
@@ -455,7 +470,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     } else {
       top = const Text('Pick a phrase, then tap the mic.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 17));
     }
-    return SizedBox(height: 88, child: Center(child: top));
+    return ConstrainedBox(constraints: const BoxConstraints(minHeight: 88), child: Center(child: top));
   }
 
   Widget _micButton() {

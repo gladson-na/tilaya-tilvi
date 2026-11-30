@@ -30,7 +30,7 @@ void main() {
   });
 
   test('practice is kind to how phones mishear the name', () {
-    for (final h in ['hey tillie', 'a dilla', 'hey zelda', 'hey tilly', 'ae telda', 'oye dilda']) {
+    for (final h in ['hey tillie', 'a dilla', 'hey zelda', 'hey tilly', 'ae telda', 'oye dilda', 'hey till the', 'Hai till the', 'hey tell the', 'Airtel da', 'hey']) {
       expect(CallWords.learn(h, PersonalStyle()), true, reason: h);
     }
     for (final h in ['hello there', 'okay now what', 'good morning everyone']) {
