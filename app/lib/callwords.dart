@@ -286,14 +286,32 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     });
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    var good = t.trim().isNotEmpty && CallWords.learn(t, widget.style);
+    // Said back to back ("hey tilda hey tilda hey tilda"): split at each repeat of the first word and count every one.
+    final ws = t.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final chunks = <String>[];
+    if (ws.length > 4 && ws.where((w) => w.toLowerCase() == ws.first.toLowerCase()).length >= 2) {
+      var cur = <String>[];
+      for (final w in ws) {
+        if (w.toLowerCase() == ws.first.toLowerCase() && cur.isNotEmpty) {
+          chunks.add(cur.join(' '));
+          cur = [];
+        }
+        cur.add(w);
+      }
+      if (cur.isNotEmpty) chunks.add(cur.join(' '));
+    }
+    var extra = 0;
+    for (final c in chunks) {
+      if (CallWords.learn(c, widget.style)) extra++;
+    }
+    var good = extra > 0 || (t.trim().isNotEmpty && CallWords.learn(t, widget.style));
     // Two misses in a row with real words: it is how this phone writes this voice, so keep it and move on.
     if (!good && _misses >= 1 && t.trim().isNotEmpty && CallWords.learnConfirmed(t, widget.style)) good = true;
     setState(() {
       _proc = false;
       if (good) {
         _misses = 0;
-        final n = (_cnt[_active] ?? 0) + 1;
+        final n = ((_cnt[_active] ?? 0) + (extra > 0 ? extra : 1)).clamp(1, 3);
         _cnt[_active] = n;
         _noteBad = false;
         _note = n >= 3
