@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'live_stt.dart';
 import 'personal_style.dart';
@@ -9,6 +10,10 @@ import 'widgets.dart';
 /// Tilda answers to any of these before her name. The person picks the ones they use, practises them,
 /// and Tilda remembers how the phone's speech engine writes that person's voice saying them.
 class CallWords {
+  /// True while the voice setup screen is open: every wake listener stays quiet so training never opens Talk.
+  static bool training = false;
+  /// Tries finished so far (1 of 3, 2 of 3), kept while the app runs so leaving the screen does not lose them.
+  static final progress = <String, int>{};
   static const options = {
     'hey': 'Hey',
     'ae': 'Ae',
@@ -139,13 +144,17 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
+    _cnt.addAll(CallWords.progress);
     for (final k in widget.style.callTrained) {
       _cnt[k] = 3;
     }
+    CallWords.training = true;
+    const MethodChannel('tilda/native').invokeMethod('wakePause', true).catchError((_) {});
   }
 
   @override
   void dispose() {
+    CallWords.training = false;
     _pause?.cancel();
     _cap?.cancel();
     _blink.dispose();
@@ -313,6 +322,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         _misses = 0;
         final n = ((_cnt[_active] ?? 0) + (extra > 0 ? extra : 1)).clamp(1, 3).toInt();
         _cnt[_active] = n;
+        CallWords.progress[_active] = n;
         _noteBad = false;
         _note = n >= 3
             ? '“${CallWords.label(_active)} Tilda” is ready.'
@@ -344,6 +354,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     final n = (_cnt[_active] ?? 0) + 1;
     setState(() {
       _cnt[_active] = n;
+      CallWords.progress[_active] = n;
       _misses = 0;
       _fail = false;
       _noteBad = false;

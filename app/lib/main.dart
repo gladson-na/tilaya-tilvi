@@ -300,7 +300,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// With the app open on the home page, the phone's own speech engine waits for "Hey Tilda" and then opens Talk.
   Future<void> _startHearHome() async {
     if (!mounted || !Platform.isAndroid || !_styleLoaded || !_style.setupDone || !_style.callDone) return;
-    if (!_foreground || _hearBusy || _hearHome.active || ModalRoute.of(context)?.isCurrent != true) return;
+    if (CallWords.training || !_foreground || _hearBusy || _hearHome.active || ModalRoute.of(context)?.isCurrent != true) return;
     _hearBusy = true;
     try {
       final l = _style.myLangs;
@@ -333,7 +333,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// The background listener heard "Hey Tilda" and brought the app up: open Talk and carry on from the words.
   Future<void> _checkWake() async {
-    if (!Platform.isAndroid || !mounted || !_styleLoaded || !_style.setupDone) return;
+    if (CallWords.training || !Platform.isAndroid || !mounted || !_styleLoaded || !_style.setupDone) return;
     try {
       final t = await _native.invokeMethod<String>('takeWake');
       if (t != null && t.trim().isNotEmpty && mounted) unawaited(_open(TalkScreen(style: _style, startWith: t)));
@@ -341,7 +341,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _heardHome(String t) {
-    if (!_hearHome.active || !CallWords.called(t, _style)) return;
+    if (CallWords.training || !_hearHome.active || !CallWords.called(t, _style)) return;
     unawaited(_hearHome.stop());
     _open(TalkScreen(style: _style, startWith: t));
   }
