@@ -20,7 +20,7 @@ class CallWords {
   };
 
   // Speech engines write the name many ways: Tilda, Tilde, Telda, Hilda, टिल्डा, तिल्दा ...
-  static const _name = r'(?:[tdh][iyeu]l+[dtl]?[aeiuy]{0,2}r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)';
+  static const _name = r'(?:[tdh][iyeu]l+[dtl]?[aeiuy]{1,2}r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)';
   static const _calls = r'(?:hey|hi|hello|ae|ay|aye|eh|a|oye|oi|o|oh|arre|are|suno|ok|okay|हे|हेलो|ए|ऐ|ओय|ओ|अरे|सुनो|ओके)';
 
   // Tamil, Telugu, Bengali, Odia and the other scripts write the name in their own letters: consonant + i/e sign + a few more letters.
