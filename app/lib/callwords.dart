@@ -20,7 +20,7 @@ class CallWords {
   };
 
   // Speech engines write the name many ways: Tilda, Tilde, Telda, Hilda, टिल्डा, तिल्दा ...
-  static const _name = r'(?:[td][iyeu]l+[dt]?[aeu]r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)';
+  static const _name = r'(?:[tdh][iyeu]l+[dtl]?[aeiuy]{0,2}r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)';
   static const _calls = r'(?:hey|hi|hello|ae|ay|aye|eh|a|oye|oi|o|oh|arre|are|suno|ok|okay|हे|हेलो|ए|ऐ|ओय|ओ|अरे|सुनो|ओके)';
 
   // Tamil, Telugu, Bengali, Odia and the other scripts write the name in their own letters: consonant + i/e sign + a few more letters.
@@ -46,11 +46,37 @@ class CallWords {
     return rest.isEmpty ? t : rest;
   }
 
-  /// A practice try: remembers how the speech engine wrote it, if it really looks like a call to Tilda.
+  static int _lev(String a, String b) {
+    var prev = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final cur = <int>[i];
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+        final v = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost].reduce((x, y) => x < y ? x : y);
+        cur.add(v);
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  /// Practice is kind: the phone often writes "Hey Tilda" as "Hey Tillie", "A Dilla", "Hey Telda" and so on.
+  /// It counts when the last word is close to "Tilda", or when it is a call-word followed by one short word.
+  static bool _looksLikeCall(String h) {
+    if (RegExp(_name, caseSensitive: false, unicode: true).hasMatch(h) || RegExp(_indicName, unicode: true).hasMatch(h)) return true;
+    final words = h.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return false;
+    final last = words.last.replaceAll(RegExp(r'[^a-zऀ-ൿ]'), '');
+    if (last.length >= 3 && (_lev(last, 'tilda') <= 2 || _lev(last, 'tilde') <= 2 || _lev(last, 'dilda') <= 2)) return true;
+    if (words.length == 2 && RegExp('^$_calls\$', caseSensitive: false, unicode: true).hasMatch(words.first) && last.length >= 3 && last.length <= 8 && last.contains('l') && 'tdhzskjcg'.contains(last[0])) return true;
+    return false;
+  }
+
+  /// A practice try: remembers how the speech engine wrote it, if it looks like a call to Tilda.
   static bool learn(String heard, PersonalStyle s) {
     final h = heard.trim().toLowerCase().replaceAll(RegExp(r'[,.!?]+$'), '');
     if (h.isEmpty || h.split(RegExp(r'\s+')).length > 4) return false;
-    if (!RegExp(_name, caseSensitive: false, unicode: true).hasMatch(h) && !RegExp(_indicName, unicode: true).hasMatch(h)) return false;
+    if (!_looksLikeCall(h)) return false;
     s.callHeard.add(h);
     return true;
   }
@@ -248,7 +274,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         _noteBad = true;
         _note = t.trim().isEmpty
             ? 'I did not hear anything. Tap the mic and try again.'
-            : (_misses >= 2
+            : (_misses >= 1
                 ? 'The phone wrote it differently. If that was you, tap “That was me”.'
                 : 'That did not sound like Tilda. Tap the mic and try again.');
       }
@@ -423,7 +449,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         const SizedBox(height: 2),
         Text(_note, textAlign: TextAlign.center, style: TextStyle(color: _noteBad ? _red : kPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
         if (_heard.isNotEmpty && _noteBad) Text('Phone heard: “$_heard”', textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 15)),
-        if (_misses >= 2 && _heard.isNotEmpty)
+        if (_misses >= 1 && _heard.trim().isNotEmpty)
           TextButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
       ]);
     } else {

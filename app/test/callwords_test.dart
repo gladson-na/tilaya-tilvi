@@ -29,6 +29,15 @@ void main() {
     expect(CallWords.learn('good morning everyone', PersonalStyle()), false);
   });
 
+  test('practice is kind to how phones mishear the name', () {
+    for (final h in ['hey tillie', 'a dilla', 'hey zelda', 'hey tilly', 'ae telda', 'oye dilda']) {
+      expect(CallWords.learn(h, PersonalStyle()), true, reason: h);
+    }
+    for (final h in ['hello there', 'okay now what', 'good morning everyone']) {
+      expect(CallWords.learn(h, PersonalStyle()), false, reason: h);
+    }
+  });
+
   test('"that was me" keeps exactly what the engine wrote', () {
     final t = PersonalStyle();
     expect(CallWords.learnConfirmed('Hey Zilla.', t), true);
