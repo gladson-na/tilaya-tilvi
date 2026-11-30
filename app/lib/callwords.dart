@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'live_stt.dart';
@@ -131,6 +132,8 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   String _heard = '';
   String _note = '';
   bool _noteBad = false;
+  Timer? _pause; // stops by itself shortly after the words stop coming
+  Timer? _cap; // and never listens longer than this
   int _misses = 0; // tries in a row that did not sound like Tilda
 
   @override
@@ -143,6 +146,8 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
 
   @override
   void dispose() {
+    _pause?.cancel();
+    _cap?.cancel();
     _blink.dispose();
     _stt.stop();
     super.dispose();
@@ -224,10 +229,19 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       _note = '';
       _noteBad = false;
     });
+    _cap?.cancel();
+    _cap = Timer(const Duration(seconds: 8), () {
+      if (mounted && _listening) _stopNow();
+    });
     final ok = await _stt.start(
       locale: _locale,
       onPartial: (t) {
-        if (mounted && _listening) setState(() => _heard = t);
+        if (!mounted || !_listening) return;
+        setState(() => _heard = t);
+        _pause?.cancel();
+        _pause = Timer(const Duration(milliseconds: 1300), () {
+          if (mounted && _listening) _stopNow();
+        });
       },
       onPhrase: (t) async {
         if (!_listening) return;
@@ -250,6 +264,8 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   }
 
   Future<void> _stopMic() async {
+    _pause?.cancel();
+    _cap?.cancel();
     if (mounted) setState(() => _listening = false);
     await _stt.stop();
   }
