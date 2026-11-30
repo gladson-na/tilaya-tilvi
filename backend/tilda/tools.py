@@ -362,9 +362,9 @@ def read_image(image_b64: str, lang_name: str, lang: str = "en-IN") -> dict:
     """Reads the text in a photo and translates it. Returns {"original": ..., "text": translation in lang_name, "facts": ...}."""
     if not os.environ.get("GROQ_API_KEY"):
         raise ToolError("key not set: add GROQ_API_KEY to read photos")
+    # The translation is made afterwards, paragraph by paragraph. Asking the reader for it too only doubles the wait.
     prompt = (f"Read all the text you can see in this photo (a sign, a medicine strip, a food label, a bill, a board, a page). "
-              f"Reply with JSON only: {{\"original\": the text exactly as written, \"translation\": that text translated into {lang_name}, "
-              "written the way a person would say it out loud, short and clear}. If a medicine or label has numbers, keep them exact. "
+              "Reply with JSON only: {\"original\": the text exactly as written}. If a medicine or label has numbers, keep them exact. "
               "Never repeat a line, and never invent words. If a line is cut off, curved, blurry or too small, write only the words you can truly read "
               "and then [unclear]. Do not guess. "
               "Put the headline or title first, on its own line. Separate each paragraph with a blank line, and keep the same paragraphs in the translation. "
@@ -379,19 +379,31 @@ def read_image(image_b64: str, lang_name: str, lang: str = "en-IN") -> dict:
         raise ToolError("could not read the photo just now (" + str(e) + ")")
     original = clean_label(str(j.get("original") or ""))
     text = clean_label(str(j.get("translation") or ""))
-    if original and not lang.startswith("en"):
-        text = _faithful(original, lang, lang_name) or text
-    elif original and lang.startswith("en") and sum(c.isascii() for c in original) < 0.9 * len(original):
-        text = _faithful(original, lang, lang_name) or text
-    elif original and lang.startswith("en"):
-        text = original
     facts = label_facts(original)
-    if facts and not lang.startswith("en"):
-        from .translate import translate, TranslateError
-        try:
-            facts = translate(facts, "en-IN", lang).strip() or facts
-        except (TranslateError, Exception):
-            pass
+
+    def facts_in_lang():
+        if facts and not lang.startswith("en"):
+            from .translate import translate
+            try:
+                return translate(facts, "en-IN", lang).strip() or facts
+            except Exception:
+                pass
+        return facts
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as ex:  # the label and the one-line fact are translated at the same time
+        f_facts = ex.submit(facts_in_lang)
+        if original and (not lang.startswith("en") or sum(c.isascii() for c in original) < 0.9 * len(original)):
+            text = _faithful(original, lang, lang_name)
+            if not text and not lang.startswith("en"):
+                try:
+                    from .translate import groq_translate
+                    text = groq_translate(original, "auto", lang)
+                except Exception:
+                    text = ""
+        elif original:
+            text = original
+        facts = f_facts.result()
     if facts:
         text = (text + "\n\n" + facts).strip()
     return {"original": original, "text": text, "facts": facts}

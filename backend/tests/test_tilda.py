@@ -607,6 +607,8 @@ def test_read_image_needs_key_and_parses_answer(monkeypatch):
             return {"choices": [{"message": {"content": '{"original": "Exit", "translation": "बाहर निकलें"}'}}]}
     monkeypatch.setattr(tools.requests, "post", lambda *a, **k: R())
     monkeypatch.setattr(tools, "_faithful", lambda *a: "")
+    from tilda import translate as _tr
+    monkeypatch.setattr(_tr, "groq_translate", lambda *a, **k: "बाहर निकलें")  # backup when the paragraph translation fails
     assert tools.read_image("QUJD", "Hindi", "hi-IN") == {"original": "Exit", "text": "बाहर निकलें", "facts": ""}
 
 
@@ -705,6 +707,8 @@ def test_photo_reading_calls_a_vision_model_that_still_exists(monkeypatch):
         return _GR(200, '{"original": "Take one", "translation": "एक लें"}')
     monkeypatch.setattr(tools.requests, "post", fake)
     monkeypatch.setattr(tools, "_faithful", lambda *a: "")
+    from tilda import translate as _tr
+    monkeypatch.setattr(_tr, "groq_translate", lambda *a, **k: "एक लें")
     assert tools.read_image("QUJD", "Hindi", "hi-IN")["text"] == "एक लें"
     assert seen[0]["model"] == "qwen/qwen3.8-27b"
     assert seen[0]["messages"][0]["content"][1]["type"] == "image_url"
