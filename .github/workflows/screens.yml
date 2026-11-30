@@ -1,6 +1,8 @@
 name: screens
 # Takes screenshots of the newest released app on a virtual phone. Run by hand from the Actions tab.
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -24,3 +26,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: tilda-screens, path: shots }
+
+      - name: Keep the pictures on a branch
+        if: always()
+        run: |
+          cd shots && git init -q -b screens-out && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -q -m "screens" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out
