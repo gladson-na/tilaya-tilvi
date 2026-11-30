@@ -311,7 +311,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       _proc = false;
       if (good) {
         _misses = 0;
-        final n = ((_cnt[_active] ?? 0) + (extra > 0 ? extra : 1)).clamp(1, 3);
+        final n = ((_cnt[_active] ?? 0) + (extra > 0 ? extra : 1)).clamp(1, 3).toInt();
         _cnt[_active] = n;
         _noteBad = false;
         _note = n >= 3
