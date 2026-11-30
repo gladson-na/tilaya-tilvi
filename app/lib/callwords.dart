@@ -12,6 +12,7 @@ class CallWords {
     'hey': 'Hey',
     'ae': 'Ae',
     'oye': 'Oye',
+    'oi': 'Oi',
     'o': 'O',
     'arre': 'Arre',
     'suno': 'Suno',
@@ -65,7 +66,8 @@ class CallWords {
   static String label(String key) => options[key] ?? key;
 }
 
-/// Step two of setup, and reachable again from Settings: pick your call-words, then say each one three times.
+/// Voice setup, one page: every call-word is a row with its own three-step bar. Tap a row, say it three times.
+/// Reachable again from Settings.
 class CallWordsScreen extends StatefulWidget {
   final PersonalStyle style;
   final VoidCallback onDone;
@@ -77,22 +79,22 @@ class CallWordsScreen extends StatefulWidget {
 }
 
 class _CallWordsScreenState extends State<CallWordsScreen> {
-  final _picked = <String>{};
+  static const _main = ['hey', 'ae', 'oye', 'oi', 'arre'];
   final _stt = LiveStt();
-  List<String> _queue = []; // every call to practise, each three times
-  int _i = 0;
-  bool _practising = false;
-  bool _allDone = false; // all tries finished: show the saved screen with a Done button
-  final _cnt = <String, int>{};
+  final _cnt = <String, int>{}; // tries finished per phrase (3 = ready)
+  String _active = ''; // the phrase being practised
   bool _listening = false;
   String _heard = '';
   String _note = '';
   int _misses = 0; // tries in a row that did not sound like Tilda
+  bool _quiet = false; // the phone has not heard anything for a while
 
   @override
   void initState() {
     super.initState();
-    _picked.addAll(widget.style.callWords);
+    for (final k in widget.style.callTrained) {
+      _cnt[k] = 3;
+    }
   }
 
   @override
@@ -106,103 +108,107 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
     return l == 'od-IN' ? 'or-IN' : l;
   }
 
-  /// Saves the choice and the practice, then shows the "all set" screen. Nothing is lost if the person leaves now.
-  Future<void> _save() async {
+  /// The rows: the usual five, plus any other phrase this person already uses.
+  List<String> get _rows => [
+        ..._main,
+        for (final k in CallWords.options.keys)
+          if (!_main.contains(k) && (widget.style.callWords.contains(k) || widget.style.callTrained.contains(k))) k,
+      ];
+
+  bool get _ready => _cnt.values.any((n) => n >= 3);
+
+  Future<void> _store() async {
     final s = widget.style;
+    final ready = _cnt.entries.where((e) => e.value >= 3).map((e) => e.key).toSet();
     s.callWords
       ..clear()
-      ..addAll(_picked.isEmpty ? {'hey'} : _picked);
+      ..addAll(ready.isEmpty ? {'hey'} : ready);
+    s.callTrained
+      ..clear()
+      ..addAll(ready);
     s.callDone = true;
     await s.save();
-    if (mounted) setState(() => _allDone = true);
   }
 
   Future<void> _finish() async {
-    final s = widget.style;
-    s.callWords
-      ..clear()
-      ..addAll(_picked.isEmpty ? {'hey'} : _picked);
-    s.callDone = true;
-    await s.save();
-    widget.onDone();
-  }
-
-  void _begin() {
-    _queue = [for (final k in _picked) ...List.filled(3, k)];
-    setState(() {
-      _practising = true;
-      _allDone = false;
-      _listening = false;
-      _misses = 0;
-      _cnt.clear();
-      _i = 0;
-      _heard = '';
-      _note = '';
-    });
-  }
-
-  Future<void> _start() async {
     if (_listening) await _stt.stop();
-    _begin();
-    await _say();
+    await _store();
+    widget.onDone();
   }
 
   void _back() {
     if (_listening) _stt.stop();
-    if (_practising && !_allDone) {
-      setState(() {
-        _practising = false;
-        _listening = false;
-        _heard = '';
-        _note = '';
-        _misses = 0;
-      });
-    } else if (widget.onBack != null) {
-      widget.onBack!();
-    }
+    if (widget.onBack != null) widget.onBack!();
+  }
+
+  /// Tap a row: start (or redo) that phrase from zero.
+  Future<void> _pick(String k) async {
+    if (_listening) await _stt.stop();
+    setState(() {
+      _active = k;
+      _cnt[k] = 0;
+      _heard = '';
+      _note = '';
+      _misses = 0;
+      _quiet = false;
+      _listening = false;
+    });
+    await _say();
+  }
+
+  Future<void> _again() async {
+    if (_active.isEmpty) return;
+    await _pick(_active);
   }
 
   /// One finished try. [good]: it looked like a call to Tilda and was remembered.
   Future<void> _record(String t, bool good) async {
-    if (!mounted) return;
+    if (!mounted || _active.isEmpty) return;
+    var more = false;
     setState(() {
       _listening = false;
       _heard = t;
+      _quiet = false;
       if (good) {
         _misses = 0;
-        final k = _queue[_i];
-        final n = (_cnt[k] ?? 0) + 1;
-        _cnt[k] = n;
+        final n = (_cnt[_active] ?? 0) + 1;
+        _cnt[_active] = n;
         if (n >= 3) {
-          widget.style.callTrained.add(k);
-          _note = 'Got it. "${CallWords.label(k)} Tilda" is ready.';
+          _note = 'Got it. “${CallWords.label(_active)} Tilda” is ready.';
         } else {
           _note = 'Got it.';
+          more = true;
         }
-        _i++;
       } else {
         _misses++;
         _note = _misses >= 2
-            ? 'The phone wrote it differently. If that was you saying it, tap "That was me".'
+            ? 'The phone wrote it differently. If that was you saying it, tap “That was me”.'
             : 'I did not catch Tilda. Please say it again.';
+        more = _misses < 2;
       }
     });
-    if (good) await widget.style.save();
-    if (_i >= _queue.length) await _save();
+    if (good) {
+      widget.style.callTrained.add(_active);
+      await _store();
+    }
+    if (more) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (mounted && !_listening && (_cnt[_active] ?? 0) < 3) await _say();
+    }
   }
 
-  /// "That was me": the person says what the phone wrote was their call, so it is kept as it is.
+  /// "That was me": what the phone wrote was the person's call, so it is kept as it is.
   Future<void> _useHeard() async {
-    if (_listening || _i >= _queue.length) return;
+    if (_listening || _active.isEmpty || (_cnt[_active] ?? 0) >= 3) return;
     await _record(_heard, CallWords.learnConfirmed(_heard, widget.style));
   }
 
   Future<void> _say() async {
-    if (_listening) return;
+    if (_listening || _active.isEmpty) return;
     setState(() {
       _listening = true;
+      _quiet = false;
       _heard = '';
-      _note = '';
     });
     final ok = await _stt.start(
       locale: _locale,
@@ -215,78 +221,78 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
         if (!mounted) return;
         setState(() {
           _listening = false;
-          if (_heard.isEmpty) _note = 'I did not hear anything. Tap and try again.';
+          if (_heard.isEmpty) {
+            _quiet = true;
+            _note = 'I did not hear anything. Tap “Record again”.';
+          }
         });
       },
     );
-    if (!ok && mounted) setState(() {
-      _listening = false;
-      _note = 'Speech is not ready on this phone. You can skip this step.';
-    });
+    if (!ok && mounted) {
+      setState(() {
+        _listening = false;
+        _note = 'Speech is not ready on this phone. You can skip this step.';
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final showBack = (_practising && !_allDone) || widget.onBack != null;
     return Scaffold(
       backgroundColor: kBg,
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
             child: Row(children: [
-              if (showBack)
-                IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')
-              else
-                const SizedBox(width: 14, height: 48),
-              const Text('Voice setup', style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w600)),
+              SizedBox(
+                width: 64,
+                child: widget.onBack != null
+                    ? IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')
+                    : const SizedBox(height: 48),
+              ),
+              const Expanded(
+                child: Text('Voice setup', textAlign: TextAlign.center, style: TextStyle(color: kInk, fontSize: 20, fontWeight: FontWeight.w600)),
+              ),
+              SizedBox(
+                width: 64,
+                child: TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w600))),
+              ),
             ]),
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Make Tilda recognise you',
-                    style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.15)),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+              child: Column(children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(20)),
+                  child: const Text('LET’S GET ACQUAINTED', style: TextStyle(color: kPrimary, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                ),
+                const SizedBox(height: 12),
+                const Text('Say hello to Tilda', textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1)),
                 const SizedBox(height: 6),
-                const Text('Pick the ways you call her, then say each one three times.',
-                    style: TextStyle(color: kSub, fontSize: 17, height: 1.35)),
-                const SizedBox(height: 14),
-                Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final e in CallWords.options.entries)
-                    FilterChip(
-                      avatar: widget.style.callTrained.contains(e.key)
-                          ? Icon(Icons.check_circle, color: _picked.contains(e.key) ? Colors.white : kPrimary, size: 22)
-                          : null,
-                      label: Text('${e.value} Tilda', style: TextStyle(fontSize: 19, color: _picked.contains(e.key) ? Colors.white : kInk)),
-                      showCheckmark: false,
-                      selectedColor: kPrimary,
-                      selected: _picked.contains(e.key),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                      onSelected: (v) {
-                        if (_practising) return; // the phrases are fixed while practising: use Start again to change them
-                        setState(() => v ? _picked.add(e.key) : _picked.remove(e.key));
-                      },
-                    ),
-                ]),
-                const SizedBox(height: 18),
-                _card(),
+                const Text('Tap a phrase and say it three times.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 17)),
+                const SizedBox(height: 16),
+                for (final k in _rows) _row(k),
+                const SizedBox(height: 10),
+                _status(),
               ]),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
             child: Column(children: [
               SizedBox(
                 width: double.infinity,
                 height: 58,
-                child: FilledButton(onPressed: _allDone ? widget.onDone : null, child: const Text('Done', style: TextStyle(fontSize: 20))),
+                child: FilledButton(onPressed: _ready ? _finish : null, child: const Text('Done', style: TextStyle(fontSize: 20))),
               ),
-              if (!_allDone) const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Done unlocks after all the tries. You can skip any time.', style: TextStyle(color: kSub, fontSize: 14)),
-              ),
-              TextButton(onPressed: _finish, child: const Text('Skip for now', style: TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w600))),
+              if (!_ready)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text('Complete 3 recordings to continue', style: TextStyle(color: kSub, fontSize: 15)),
+                ),
             ]),
           ),
         ]),
@@ -294,111 +300,94 @@ class _CallWordsScreenState extends State<CallWordsScreen> {
     );
   }
 
-  Widget _card() {
-    Widget body;
-    if (_allDone) {
-      body = Column(children: [
-        const Icon(Icons.check_circle, color: kPrimary, size: 56),
-        const SizedBox(height: 8),
-        const Text('All set. Saved.', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        const Text('You can call Tilda with these, any time:', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
-        const SizedBox(height: 10),
-        for (final k in _picked)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(widget.style.callTrained.contains(k) ? Icons.check_circle : Icons.circle_outlined, color: kPrimary),
-              const SizedBox(width: 10),
-              Text('${CallWords.label(k)} Tilda', style: const TextStyle(color: kInk, fontSize: 21, fontWeight: FontWeight.w700)),
+  Widget _row(String k) {
+    final n = _cnt[k] ?? 0;
+    final on = k == _active;
+    final done = n >= 3;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        button: true,
+        label: '${CallWords.label(k)} Tilda, $n of 3',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => _pick(k),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            decoration: BoxDecoration(
+              color: on ? kMint : Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: on ? kPrimary : const Color(0xFFCBD3D0), width: on ? 1.6 : 1),
+            ),
+            child: Column(children: [
+              Row(children: [
+                if (on && _listening) const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.mic, color: kPrimary, size: 26)),
+                if (done && !(on && _listening)) const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.check_circle, color: kPrimary, size: 26)),
+                Expanded(
+                  child: Text('${CallWords.label(k)} Tilda',
+                      style: TextStyle(color: on ? kPrimary : kInk, fontSize: 22, fontWeight: FontWeight.w800)),
+                ),
+                Text('$n/3', style: TextStyle(color: on ? kPrimary : kSub, fontSize: 18, fontWeight: FontWeight.w600)),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                for (var i = 0; i < 3; i++)
+                  Expanded(
+                    child: Container(
+                      height: 14,
+                      margin: EdgeInsets.only(right: i < 2 ? 4 : 0),
+                      decoration: BoxDecoration(
+                        color: i < n ? kPrimary : (on && i == n ? const Color(0xFF9FD9C5) : const Color(0xFFDADFDD)),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                    ),
+                  ),
+              ]),
             ]),
           ),
-      ]);
-    } else if (!_practising) {
-      body = Column(children: [
-        const Text('Tap Start, then say each phrase three times.', textAlign: TextAlign.center, style: TextStyle(color: kInk, fontSize: 18, height: 1.3)),
-        const SizedBox(height: 14),
-        SizedBox(
-          width: double.infinity,
-          height: 54,
-          child: FilledButton(
-            onPressed: _picked.isEmpty ? null : _start,
-            child: Text(_picked.isEmpty ? 'Pick at least one phrase' : 'Start (${_picked.length * 3} tries)', style: const TextStyle(fontSize: 19)),
-          ),
         ),
-      ]);
-    } else {
-      final key = _i < _queue.length ? _queue[_i] : '';
-      final round = (_i % 3) + 1;
-      body = Column(children: [
-        Text('Say \u201c${CallWords.label(key)} Tilda\u201d', textAlign: TextAlign.center, style: const TextStyle(color: kInk, fontSize: 27, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 14),
-        Semantics(
-          button: true,
-          label: _listening ? 'Listening' : 'Say it now',
-          child: GestureDetector(
-            onTap: _say,
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: _listening ? const Color(0xFFB3261E) : kPrimary),
-              child: Icon(_listening ? Icons.graphic_eq : Icons.mic, color: Colors.white, size: 40),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(_listening ? 'Listening\u2026' : 'Tap the mic and say it', style: const TextStyle(color: kPrimary, fontSize: 19, fontWeight: FontWeight.w700)),
-        if (_heard.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('Phone heard: \u201c$_heard\u201d', textAlign: TextAlign.center, style: const TextStyle(color: kInk, fontSize: 18)),
-          ),
-        if (_note.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(_note, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 16)),
-          ),
-        if (_misses >= 2 && _heard.isNotEmpty && !_listening)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: OutlinedButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 18))),
-          ),
-        const SizedBox(height: 14),
-        _segments(round),
-        const SizedBox(height: 8),
-        Text('Try $round of 3${_picked.length > 1 ? ' \u00b7 phrase ${(_i ~/ 3) + 1} of ${_picked.length}' : ''}',
-            style: const TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
-        TextButton(onPressed: _start, child: const Text('Start again', style: TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w600))),
-      ]);
-    }
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-      decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(24)),
-      child: body,
+      ),
     );
   }
 
-  Widget _segments(int round) => Row(children: [
-        for (var n = 1; n <= 3; n++)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(children: [
-                Container(
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: n < round ? kPrimary : (n == round ? const Color(0xFF9FD9C5) : const Color(0xFFDADFDD)),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: n < round ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
-                ),
-                const SizedBox(height: 4),
-                Text(n < round ? '$n complete' : (n == round ? (_listening ? '$n listening' : '$n now') : '$n next'),
-                    style: const TextStyle(color: kSub, fontSize: 14)),
-              ]),
-            ),
-          ),
-      ]);
+  /// Under the rows: what is happening right now for the phrase being practised.
+  Widget _status() {
+    if (_active.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Text('Tap “Hey Tilda” to begin.', style: TextStyle(color: kSub, fontSize: 17)),
+      );
+    }
+    final n = _cnt[_active] ?? 0;
+    final done = n >= 3;
+    final label = '“${CallWords.label(_active)} Tilda”';
+    return Column(children: [
+      Icon(done ? Icons.check_circle : Icons.graphic_eq, color: _listening ? kPrimary : (done ? kPrimary : kSub), size: 48),
+      const SizedBox(height: 4),
+      Text(done ? 'All set' : (_listening ? 'Listening…' : (_quiet ? 'Nothing heard' : 'Ready')),
+          style: const TextStyle(color: kPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 2),
+      Text(done ? 'Tap another phrase, or press Done.' : (n == 0 ? 'Say $label' : 'Say $label once more'),
+          textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 17)),
+      if (_heard.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('Phone heard: “$_heard”', textAlign: TextAlign.center, style: const TextStyle(color: kInk, fontSize: 17)),
+        ),
+      if (_note.isNotEmpty && !_listening)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(_note, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 15)),
+        ),
+      if (_misses >= 2 && _heard.isNotEmpty && !_listening && !done)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: OutlinedButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 18))),
+        ),
+      TextButton(
+        onPressed: _again,
+        child: const Text('Record again', style: TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w600, decoration: TextDecoration.underline)),
+      ),
+    ]);
+  }
 }
