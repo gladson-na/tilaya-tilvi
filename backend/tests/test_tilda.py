@@ -162,7 +162,7 @@ def test_translate_checks_languages_and_calls_sarvam(monkeypatch):
         seen.update(json)
         return R()
 
-    monkeypatch.setattr(tr.requests, "post", fake_post)
+    monkeypatch.setattr(tr._HTTP, "post", fake_post)
     assert tr.translate("hello", "en-IN", "hi-IN", api_key="k") == "namaste"
     assert seen["model"] == "sarvam-translate:v1"
     tr.translate("hello", "auto", "hi-IN", api_key="k")
@@ -388,6 +388,7 @@ def test_translate_falls_back_to_groq(monkeypatch):
 
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     monkeypatch.setenv("GROQ_API_KEY", "g")
+    monkeypatch.setattr(tr._HTTP, "post", fake_post)
     monkeypatch.setattr(tr.requests, "post", fake_post)
     assert tr.translate("hello", "en-IN", "hi-IN") == "नमस्ते"
 
@@ -739,11 +740,11 @@ def test_long_translation_is_sent_in_pieces_not_cut_at_1000(monkeypatch):
     def fake(url, **kw):
         sent.append(kw["json"]["input"])
         return R(kw["json"]["input"])
-    monkeypatch.setattr(tr.requests, "post", fake)
+    monkeypatch.setattr(tr._HTTP, "post", fake)
     text = " ".join(f"Sentence number {i} is here." for i in range(120))
     out = tr.translate(text, "en-IN", "hi-IN")
     assert len(sent) >= 3 and all(len(s) <= 900 for s in sent)
-    assert "".join(sent).replace(" ", "") == text.replace(" ", "")
+    assert "".join(sorted(sent, key=text.index)).replace(" ", "") == text.replace(" ", "")  # pieces are sent together, so their order varies
     assert out.count("T:") == len(sent)
 
 
@@ -756,6 +757,7 @@ def test_sarvam_timeout_falls_to_groq_for_translate_and_chat(monkeypatch):
         if "sarvam" in url:
             raise tr.requests.Timeout("slow")
         return _GR(200, "backup answer")
+    monkeypatch.setattr(tr._HTTP, "post", fake)
     monkeypatch.setattr(tr.requests, "post", fake)
     assert tr.translate("hello", "en-IN", "hi-IN") == "backup answer"
     assert talk.reply([{"role": "user", "content": "hi"}], "en-IN") == "backup answer"
@@ -1062,3 +1064,13 @@ def test_relabel_translates_a_hindi_label_even_for_english(monkeypatch):
     c = server.app.test_client()
     r = c.post("/relabel", json={"original": "सामग्री: गेहूं का आटा, नमक", "lang": "en-IN"})
     assert r.get_json()["text"].startswith("TRANSLATED")
+
+
+import pytest as _pytest
+
+
+@_pytest.fixture(autouse=True)
+def _clear_translation_cache():
+    from tilda import translate as _t
+    _t._CACHE.clear()
+    yield

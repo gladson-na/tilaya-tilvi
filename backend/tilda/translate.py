@@ -18,6 +18,10 @@ SUPPORTED = {
 }
 
 
+_HTTP = requests.Session()  # keeps the connection to Sarvam open between calls
+_CACHE: dict = {}
+
+
 class TranslateError(Exception):
     pass
 
@@ -73,10 +77,13 @@ def sarvam_translate(text: str, source: str, target: str, api_key: str | None = 
     if not key:
         raise TranslateError("no SARVAM_API_KEY")
     model = "mayura:v1" if source == "auto" else "sarvam-translate:v1"
-    out = []
-    for piece in _pieces(text):
+    ck = (text, source, target)
+    if ck in _CACHE:  # the same phrase again (a repeat, or a language switch back) answers at once
+        return _CACHE[ck]
+
+    def one(piece):
         try:
-            r = requests.post(
+            r = _HTTP.post(
                 URL,
                 headers={"api-subscription-key": key, "Content-Type": "application/json"},
                 json={"input": piece, "source_language_code": source, "target_language_code": target, "model": model},
@@ -86,8 +93,21 @@ def sarvam_translate(text: str, source: str, target: str, api_key: str | None = 
             raise TranslateError(f"sarvam network: {type(e).__name__}")
         if r.status_code != 200:
             raise TranslateError(f"sarvam http {r.status_code}")
-        out.append(r.json().get("translated_text", ""))
-    return " ".join(x for x in out if x).strip()
+        return r.json().get("translated_text", "")
+
+    pieces = _pieces(text)
+    if len(pieces) == 1:
+        out = [one(pieces[0])]
+    else:  # long text: all pieces are sent together, not one after another
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            out = list(ex.map(one, pieces))
+    res = " ".join(x for x in out if x).strip()
+    if res:
+        _CACHE[ck] = res
+        while len(_CACHE) > 300:
+            _CACHE.pop(next(iter(_CACHE)))
+    return res
 
 
 def groq_translit(text: str, target: str) -> str:
