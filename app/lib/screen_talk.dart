@@ -179,6 +179,11 @@ class _TalkScreenState extends State<TalkScreen> {
 
   Future<void> _toggle() async {
     if (_active) {
+      // Tapping the button while it is listening means "I have finished speaking": send what was recorded now.
+      if (_orb == OrbState.listening && !_finishing && _mic.on && _mic.seconds > 0.7) {
+        unawaited(_finish());
+        return;
+      }
       await _stopAll();
       return;
     }
@@ -258,7 +263,7 @@ class _TalkScreenState extends State<TalkScreen> {
     try {
       final Map<String, dynamic> j = wav.length < 600
           ? {'text': ''}
-          : await Api.transcribe(wav, _lang.isEmpty ? 'auto' : _lang, widget.style.myLangs.toList(), ext: _mic.ext);
+          : await Api.transcribe(wav, _lang.isEmpty ? 'auto' : _lang, widget.style.myLangs.toList(), fast: true, ext: _mic.ext);
       final text = ((j['text'] ?? '') as String).trim();
       final lang = (j['language'] ?? '') as String;
       if (_lang.isEmpty && lang.isNotEmpty && lang != 'unknown') _lang = lang;
@@ -315,6 +320,11 @@ class _TalkScreenState extends State<TalkScreen> {
       _status = '';
     });
     _toBottom();
+    Timer(const Duration(seconds: 3), () {
+      if (mounted && gen == _gen && _orb == OrbState.thinking && _status.isEmpty) {
+        _set(() => _status = 'Looking it up, one moment…');
+      }
+    });
     if (_needsPlace.hasMatch(said) && _lat == null) await _place();
     var answer = '';
     var spoke = false;
@@ -340,7 +350,7 @@ class _TalkScreenState extends State<TalkScreen> {
         final a64 = j['audio'] as String?;
         if (gen != _gen) break; // Stop was pressed: drop the rest of this answer
         if (a64 != null && _active) {
-          if (!spoke) _set(() => _orb = OrbState.speaking);
+          if (!spoke) _set(() { _orb = OrbState.speaking; _status = ''; });
           spoke = true;
           chain = chain.then((_) async {
             if (gen != _gen) return;
