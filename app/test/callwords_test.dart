@@ -46,9 +46,9 @@ void main() {
 
   testWidgets('voice setup shows the phrases and keeps Done locked until practised', (tester) async {
     await tester.pumpWidget(MaterialApp(home: CallWordsScreen(style: PersonalStyle(), onDone: () {})));
-    expect(find.text('Make Tilda recognise you'), findsOneWidget);
+    expect(find.text('Say hello to Tilda'), findsOneWidget);
     expect(find.text('Hey Tilda'), findsOneWidget);
-    expect(find.text('Skip for now'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
     final done = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Done'));
     expect(done.onPressed, isNull);
   });
