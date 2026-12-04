@@ -49,6 +49,34 @@ jobs:
       - name: Add the typing service (Kotlin) to the Android project
         working-directory: app
         run: bash native/inject.sh
+      - name: Turn on code shrinking and name scrambling (R8), keep what Tilda's services and plugins need
+        working-directory: app
+        run: |
+          cat > android/app/proguard-rules.pro <<'PRO'
+          -keep class io.flutter.** { *; }
+          -keep class io.flutter.plugins.** { *; }
+          -keep class io.flutter.embedding.** { *; }
+          -dontwarn io.flutter.embedding.**
+          -keep class * extends android.app.Service { *; }
+          -keep class * extends android.accessibilityservice.AccessibilityService { *; }
+          -keep class * extends android.app.Activity { *; }
+          -keep class com.google.mlkit.** { *; }
+          -keep class com.k2fsa.sherpa.onnx.** { *; }
+          -keep class com.google.android.gms.** { *; }
+          -keepattributes *Annotation*
+          -keepattributes Signature
+          -keepattributes InnerClasses
+          -keepclassmembers class * {
+              native <methods>;
+          }
+          PRO
+          F=$(ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null | head -1)
+          if [[ "$F" == *.kts ]]; then
+            perl -0pi -e 's/release \{/release {\n            isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")/' "$F"
+          else
+            perl -0pi -e "s/release \{/release {\n            minifyEnabled true\n            shrinkResources true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'/" "$F"
+          fi
+          grep -n "inifyEnabled\|hrinkResources\|proguardFiles" "$F"
       - run: flutter pub get
         working-directory: app
       - name: Use the same signing key every build so updates install over the old app
