@@ -13,6 +13,12 @@ import 'widgets.dart';
 
 const _native = MethodChannel('tilda/native');
 
+/// Video meeting mode: Zoom/Meet/YouTube audio, one speaker's words on screen.
+/// Audio/in-person mode: the room's own mic, color-coded by who's talking (incl. a call on speakerphone).
+enum NoteMode { video, audio }
+
+const _speakerColors = [kPrimary, Color(0xFFB3261E), Color(0xFF8E6A00), Color(0xFF1C6E4A), Color(0xFF4A3AA8), Color(0xFFAA3D7A)];
+
 /// Listens to a class or video and writes it down as spoken, with two optional extras.
 class NotesScreen extends StatefulWidget {
   final PersonalStyle style;
@@ -50,6 +56,8 @@ class _NotesScreenState extends State<NotesScreen> {
   double _lvl = 0;
   bool _summarising = false;
   String _id = Store.newId(); // this note's place in the saved list
+  NoteMode _mode = NoteMode.video;
+  final _segs = <(int?, String)>[]; // audio/in-person mode only: each piece tagged with who said it
 
   String get _l2 => widget.style.copyLang; // second copy ('' = off)
   String get _l3 => widget.style.meaningLang; // translation ('' = off)
@@ -126,6 +134,7 @@ class _NotesScreenState extends State<NotesScreen> {
       _quiet = false;
       _summarising = false;
       _spoken = _lettersText = _meaningText = _summary = '';
+      _segs.clear();
       _status = 'Recording cancelled. Nothing was kept.';
     });
   }
@@ -142,9 +151,11 @@ class _NotesScreenState extends State<NotesScreen> {
       _set(() => _status = 'Please allow the microphone for Tilda.');
       return;
     }
-    // First choice: the phone's own sound (works with the volume down, on Bluetooth, anywhere).
+    if (_mode == NoteMode.audio && !await _consentToRecord()) return;
+    // Video meeting mode: the phone's own sound (works with the volume down, on Bluetooth, anywhere).
+    // Audio/in-person mode (room, or a call on speakerphone): the mic only, so it hears everyone in the room, not just this app.
     _internal = false;
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid && _mode == NoteMode.video) {
       try {
         _internal = (await _native.invokeMethod('captureStart')) == true;
       } catch (_) {}
@@ -168,6 +179,7 @@ class _NotesScreenState extends State<NotesScreen> {
     if (_spoken.isNotEmpty) {
       _id = Store.newId();
       _spoken = _lettersText = _meaningText = '';
+      _segs.clear();
     }
     _paused = false;
     _lastLoud = DateTime.now();
@@ -250,14 +262,19 @@ class _NotesScreenState extends State<NotesScreen> {
         final wav = _waiting.first;
         final ep = _epoch;
         try {
-          final j = await Api.transcribe(wav, 'auto', widget.style.myLangs.toList(), fast: true, ext: (wav.length > 4 && wav[0] == 0x52 && wav[1] == 0x49) ? 'wav' : _mic.ext);
+          final j = await Api.transcribe(wav, 'auto', widget.style.myLangs.toList(),
+              fast: true, ext: (wav.length > 4 && wav[0] == 0x52 && wav[1] == 0x49) ? 'wav' : _mic.ext,
+              session: _mode == NoteMode.audio ? _id : '');
           if (ep != _epoch) continue; // cancelled while this piece was on its way
           _waiting.removeAt(0);
           final text = ((j['text'] ?? '') as String).trim();
           final lang = (j['language'] ?? 'auto') as String;
           if (lang != 'unknown') _src = lang;
           if (text.isEmpty) continue;
-          _set(() => _spoken = _spoken.isEmpty ? text : '$_spoken $text');
+          _set(() {
+            _spoken = _spoken.isEmpty ? text : '$_spoken $text';
+            _segs.add((j['speaker'] as int?, text));
+          });
           _keep();
           unawaited(_extras(text).then((_) => _keep()));
         } catch (_) {
@@ -399,6 +416,25 @@ class _NotesScreenState extends State<NotesScreen> {
     }
   }
 
+  /// Shown once before each room/call recording starts, so everyone on the call or in the room has been told.
+  Future<bool> _consentToRecord() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Starting to record'),
+        content: const Text(
+          'We\'re recording this conversation to keep a record of it for future use. '
+          'If this is a call, say that out loud now so everyone on the line has heard it.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Start recording')),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _confirmCancel() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -421,6 +457,9 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   String get _shown => _tab == 0 ? _spoken : (_tab == 1 ? _lettersText : (_tab == 2 ? _meaningText : _summary));
+
+  /// Only color-code once two or more voices have actually turned up; a single speaker looks the same as before.
+  bool get _coloredSpeakers => _segs.map((s) => s.$1).whereType<int>().toSet().length > 1;
 
   List<(int, String)> get _tabs => [
         (0, 'As spoken'),
@@ -472,6 +511,14 @@ class _NotesScreenState extends State<NotesScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!_on && _spoken.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(spacing: 8, children: [
+                    ChoiceChip(label: const Text('Video meeting mode'), selected: _mode == NoteMode.video, onSelected: (_) => _set(() => _mode = NoteMode.video)),
+                    ChoiceChip(label: const Text('Audio/in-person mode'), selected: _mode == NoteMode.audio, onSelected: (_) => _set(() => _mode = NoteMode.audio)),
+                  ]),
+                ),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(16)),
@@ -479,7 +526,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   Row(children: [
                     Icon(Icons.fiber_manual_record, size: 14, color: _on ? (_quiet ? Colors.grey : Colors.redAccent) : kSub),
                     const SizedBox(width: 8),
-                    const Expanded(child: Text('Written as you speak, in any language', style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
+                    Expanded(child: Text(_mode == NoteMode.video ? 'Written as you speak, in any language' : 'Room mode: color-coded by who\'s talking', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
                   ]),
                   _picker('2nd copy, written in', _l2, (v) => _pick(true, v)),
                   _picker('Translation in', _l3, (v) => _pick(false, v)),
@@ -497,10 +544,18 @@ class _NotesScreenState extends State<NotesScreen> {
                   decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine), borderRadius: BorderRadius.circular(16)),
                   child: SingleChildScrollView(
                     reverse: _on,
-                    child: SelectableText(
-                      _shown,
-                      style: const TextStyle(color: kInk, fontSize: 18, height: 1.45),
-                    ),
+                    child: _tab == 0 && _coloredSpeakers
+                        ? SelectableText.rich(TextSpan(children: [
+                            for (final s in _segs)
+                              TextSpan(
+                                text: '${s.$2} ',
+                                style: TextStyle(color: s.$1 == null ? kInk : _speakerColors[s.$1! % _speakerColors.length], fontSize: 18, height: 1.6, fontWeight: s.$1 == null ? FontWeight.w400 : FontWeight.w700),
+                              ),
+                          ]))
+                        : SelectableText(
+                            _shown,
+                            style: const TextStyle(color: kInk, fontSize: 18, height: 1.45),
+                          ),
                   ),
                 ),
               ),

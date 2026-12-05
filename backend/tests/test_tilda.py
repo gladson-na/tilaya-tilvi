@@ -1066,6 +1066,41 @@ def test_relabel_translates_a_hindi_label_even_for_english(monkeypatch):
     assert r.get_json()["text"].startswith("TRANSLATED")
 
 
+def _tone_wav(path, freq, seconds=1.5, sr=16000):
+    """A rough stand-in for a voice: a fundamental plus two harmonics (the overtone mix is what actually
+    varies between real voices, more than the pure pitch)."""
+    import wave, struct, math
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        frames = bytearray()
+        for i in range(int(sr * seconds)):
+            t = i / sr
+            v = 0.5 * math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(2 * math.pi * freq * 2 * t)
+            frames += struct.pack("<h", int(v * 20000))
+        w.writeframes(bytes(frames))
+
+
+def test_speaker_id_tells_two_different_voices_apart(tmp_path):
+    low, high = str(tmp_path / "low.wav"), str(tmp_path / "high.wav")
+    _tone_wav(low, 120)
+    _tone_wav(high, 260)
+    session = "room-test"
+    a = tools.speaker_id(low, session)
+    b = tools.speaker_id(high, session)
+    a_again = tools.speaker_id(low, session)
+    assert a is not None and b is not None
+    assert a != b
+    assert a_again == a
+
+
+def test_speaker_id_none_on_silence(tmp_path):
+    path = str(tmp_path / "silence.wav")
+    _tone_wav(path, 120, seconds=0.0)  # empty clip
+    assert tools.speaker_id(path, "room-test-2") is None
+
+
 import pytest as _pytest
 
 

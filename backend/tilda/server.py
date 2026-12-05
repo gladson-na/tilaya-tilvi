@@ -385,12 +385,19 @@ def do_transcribe():
         return jsonify(error="no audio received"), 400
     raw = request.files["audio"].read()
     forced = request.form.get("lang", "auto")  # "auto" = greeting then auto-detect
+    session = request.form.get("session", "")[:64]  # room-mode recording id: groups clips for speaker coloring
     mine = [x for x in request.form.get("mine", "").split(",") if x][:12]  # the user's own languages
     hints = request.form.get("hints", "")[:400]  # optional personal word list, used for this request only
     try:
         wav = to_wav(raw)
     except BadAudio as e:
         return jsonify(error=str(e)), 400
+    speaker = None
+    if session:
+        try:
+            speaker = tools.speaker_id(wav, session)
+        except Exception as e:  # coloring is a nice-to-have; never let it break the actual transcript
+            app.logger.warning("speaker_id failed: %s", e)
     first_chain, main_chain = chains()
     log, greeting_langs, said = [], None, ""
     try:
@@ -428,6 +435,8 @@ def do_transcribe():
                 answer = dict(text=res.text, engine=res.engine, language=shown,
                               greeting_found=bool(greeting_langs), heard_first=said, log=log,
                               action=interpret(res.text))
+                if speaker is not None:
+                    answer["speaker"] = speaker
                 if piece:
                     _DONE[cache_key] = answer
                     while len(_DONE) > 200:

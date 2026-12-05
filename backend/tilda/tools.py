@@ -75,6 +75,84 @@ class ToolError(Exception):
     pass
 
 
+_SPEAKER_SESSIONS: "OrderedDict[str, list]" = None  # set up lazily below (avoids importing OrderedDict just for this)
+_SPEAKER_COLORS = 6  # how many distinct speaker slots a room recording can tell apart
+
+
+def _voiceprint(wav_path: str):
+    """A short vector describing whose voice this is: loudness-normalised log-energy across 16 frequency
+    bands, averaged over the clip. Pitch and formants (what makes one voice sound different from another)
+    show up as which bands carry the energy, so two different people land far apart in this vector even
+    saying the same words; the same person stays close across clips. Not a neural speaker-ID model (too
+    heavy for a free dyno) - a cheap spectral stand-in that's good enough to tell a handful of people apart
+    in one room. None on silence or a broken file."""
+    import wave
+    import numpy as np
+    try:
+        with wave.open(wav_path, "rb") as w:
+            if w.getsampwidth() != 2 or w.getnchannels() != 1:
+                return None
+            raw = w.readframes(w.getnframes())
+    except (OSError, wave.Error):
+        return None
+    sig = np.frombuffer(raw, dtype="<i2").astype(np.float32)
+    if sig.size < 1600 or np.abs(sig).mean() < 40:  # under 0.1s, or near-silent: nothing to fingerprint
+        return None
+    frame, hop, sr = 1024, 512, 16000
+    n = 1 + (sig.size - frame) // hop
+    if n < 1:
+        return None
+    # log-spaced, not linear: a voice's pitch and first formants (what tells people apart) sit below ~1 kHz,
+    # so linear bands would spend most of their 16 slots on treble hiss that looks the same for everyone
+    hz_edges = np.geomspace(60, sr / 2 - 1, 17)
+    bin_edges = np.clip((hz_edges * frame / sr).astype(int), 0, frame // 2)
+    for j in range(1, 17):  # geomspace can round two edges to the same bin at the low end; keep bands non-empty
+        if bin_edges[j] <= bin_edges[j - 1]:
+            bin_edges[j] = bin_edges[j - 1] + 1
+    bands = np.zeros(16, dtype=np.float64)
+    win = np.hanning(frame)
+    used = 0
+    for i in range(n):
+        seg = sig[i * hop:i * hop + frame] * win
+        if np.abs(seg).mean() < 60:  # skip a quiet frame (pause between words)
+            continue
+        mag = np.abs(np.fft.rfft(seg))
+        bands += [mag[bin_edges[j]:bin_edges[j + 1]].mean() + 1e-6 for j in range(16)]
+        used += 1
+    if used < 2:
+        return None
+    v = np.log(bands / used)
+    v -= v.mean()  # loudness-independent: only the *shape* across bands identifies the voice
+    norm = np.linalg.norm(v)
+    return v / norm if norm > 1e-6 else None
+
+
+def speaker_id(wav_path: str, session: str) -> int | None:
+    """Which speaker (0-based, within this one recording) this clip's voice most resembles, learning new
+    speakers as they turn up. None when the clip can't be fingerprinted (caller should just not color it)."""
+    global _SPEAKER_SESSIONS
+    if _SPEAKER_SESSIONS is None:
+        from collections import OrderedDict
+        _SPEAKER_SESSIONS = OrderedDict()
+    v = _voiceprint(wav_path)
+    if v is None:
+        return None
+    import numpy as np
+    speakers = _SPEAKER_SESSIONS.setdefault(session, [])  # list of (centroid, clip_count)
+    _SPEAKER_SESSIONS.move_to_end(session)
+    while len(_SPEAKER_SESSIONS) > 40:  # cap concurrent recordings remembered; a session is a few minutes long
+        _SPEAKER_SESSIONS.popitem(last=False)
+    if speakers:
+        sims = [float(np.dot(v, c)) for c, _ in speakers]
+        best = int(np.argmax(sims))
+        if sims[best] > 0.80 or len(speakers) >= _SPEAKER_COLORS:
+            c, n = speakers[best]
+            speakers[best] = ((c * n + v) / (n + 1), n + 1)  # running average: the voiceprint sharpens as more is heard
+            return best
+    speakers.append((v, 1))
+    return len(speakers) - 1
+
+
 def now_text() -> str:
     ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
     return datetime.datetime.now(ist).strftime("%A %d %B %Y, %I:%M %p IST")
