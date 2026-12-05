@@ -337,6 +337,30 @@ def label_facts(original: str) -> str:
     return "Palm oil: not listed in the ingredients that could be read."
 
 
+_CHECKABLE_RE = re.compile(r"₹|rs\.?\s?\d|\$\s?\d|\bmg\b|\bml\b|\btablet|\bsyrup|\bcapsule|\bcalories?\b|per\s?100\s?g|per serving|ingredients?|नग|मात्रा|कीमत|कैलोरी", re.I)
+
+
+def overview(original: str, lang_name: str, where: str = "") -> str:
+    """Unprompted check: for a food/drink, medicine or price label, looks the item up on the web and says what it actually
+    is, catching a wrong price or a nutrition/dosage number that doesn't match. Facts only, no opinions. Empty when there's
+    nothing checkable on the label, the key is missing, or the lookup fails — the caller just skips it, nothing breaks."""
+    if not original or not _CHECKABLE_RE.search(original) or not os.environ.get("GROQ_API_KEY"):
+        return ""
+    sys = ("The text below was read from a photo: a food or drink label, a medicine strip, or a price tag or bill. "
+           "Search the web, say plainly what it actually is, and check the label against what you find: at most three short "
+           "sentences in " + lang_name + ", plain words, no links, no markdown. Give the typical price with 'around' if you find "
+           "one, and the key nutrition or dosage figures per serving/100g if listed, flagging anything on the label that looks "
+           "off compared to the web. Never say anything is harmful, safe, toxic or poisonous, and give no medical advice. "
+           "If you cannot confirm something, say so plainly. Today is " + now_text() + "." + INDIA + where +
+           "\nLABEL TEXT:\n" + original[:900])
+    try:
+        return groq.chat([{"role": "system", "content": sys}, {"role": "user", "content": "What is this, and does the label check out?"}],
+                          groq.WEB_MODELS, max_tokens=350, temperature=0.1, tools=[{"type": "browser_search"}], timeout=20)
+    except groq.GroqError as e:
+        note_err("overview", e)
+        return ""
+
+
 def _faithful(original: str, target_lang: str, lang_name: str) -> str:
     """Translates the exact label text paragraph by paragraph, so words like 'vegetarian' cannot drift. Empty on failure."""
     from .translate import translate, TranslateError
@@ -391,8 +415,9 @@ def read_image(image_b64: str, lang_name: str, lang: str = "en-IN") -> dict:
         return facts
 
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=2) as ex:  # the label and the one-line fact are translated at the same time
+    with ThreadPoolExecutor(max_workers=3) as ex:  # translation, the one-line fact, and the web overview all run together
         f_facts = ex.submit(facts_in_lang)
+        f_overview = ex.submit(overview, original, lang_name)  # no-op (empty, fast) unless the label has a price/nutrition/dosage to check
         if original and (not lang.startswith("en") or sum(c.isascii() for c in original) < 0.9 * len(original)):
             text = _faithful(original, lang, lang_name)
             if not text and not lang.startswith("en"):
@@ -404,8 +429,11 @@ def read_image(image_b64: str, lang_name: str, lang: str = "en-IN") -> dict:
         elif original:
             text = original
         facts = f_facts.result()
+        checked = f_overview.result()
     if facts:
         text = (text + "\n\n" + facts).strip()
+    if checked:
+        text = (text + "\n\n" + checked).strip()
     return {"original": original, "text": text, "facts": facts}
 
 

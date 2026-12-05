@@ -53,12 +53,32 @@ _DAY = {"day": "", "n": 0}
 _ALL = deque()  # every POST in the last minute, so rotating fake addresses cannot get round the per-address limit
 _DONE = OrderedDict()  # piece id -> finished answer, so a retried upload is not billed twice
 
+# Honeypot: real apps/scanners probe these paths looking for an open admin panel or a leaked
+# config file. Nothing here is real; touching one just gets the IP banned from every route.
+_BANNED: set[str] = set()  # shortcut: resets on server restart, not persisted; fine for a free/starter dyno
+
+
+@app.route("/admin", methods=["GET", "POST"])
+@app.route("/wp-login.php", methods=["GET", "POST"])
+@app.route("/.env")
+@app.route("/config.php")
+@app.route("/phpmyadmin")
+@app.route("/.git/config")
+def _honeypot():
+    _BANNED.add(_ip())
+    return jsonify(error="not found"), 404
+
 
 @app.before_request
 def _guard():
+    ip = _ip()
+    if ip in _BANNED:
+        return jsonify(error="forbidden"), 403
     if request.method != "POST":
         return None
-    ip = _ip()
+    want = os.environ.get("TILDA_APP_KEY")
+    if want and request.headers.get("X-Tilda-Key") != want:
+        return jsonify(error="unauthorized"), 401
     now = time.time()
     while _ALL and now - _ALL[0] > 60:
         _ALL.popleft()
