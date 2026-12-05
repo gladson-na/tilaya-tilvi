@@ -58,6 +58,9 @@ _DONE = OrderedDict()  # piece id -> finished answer, so a retried upload is not
 def _guard():
     if request.method != "POST":
         return None
+    want = os.environ.get("TILDA_APP_KEY")
+    if want and request.headers.get("X-Tilda-Key") != want:
+        return jsonify(error="unauthorized"), 401
     ip = _ip()
     now = time.time()
     while _ALL and now - _ALL[0] > 60:

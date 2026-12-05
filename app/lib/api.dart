@@ -21,6 +21,12 @@ const kLangs = {
 class Api {
   static String base = 'https://tilda-backend-opfj.onrender.com';
 
+  /// Shared app key so only this app (or a build that kept this constant) can use the backend.
+  /// Not a secret against a determined copier (R8 scrambles names, not string constants), but it
+  /// stops a scraped backend URL from being hit directly by scripts or other apps.
+  static const String _key = 'tilda-app-v1-f3a9c2';
+  static const Map<String, String> jsonHeaders = {'Content-Type': 'application/json', 'X-Tilda-Key': _key};
+
   /// Slow internet: switched on by hand in Settings, or by itself when uploads take too long (2G).
   static bool saver = false;
 
@@ -48,6 +54,7 @@ class Api {
   /// Speech to text. [lang] is a code like hi-IN, or 'auto' to let the server find the language.
   static Future<Map<String, dynamic>> transcribe(Uint8List wav, String lang, List<String> mine, {bool fast = false, String ext = 'wav'}) async {
     final req = http.MultipartRequest('POST', Uri.parse('$base/transcribe'))
+      ..headers['X-Tilda-Key'] = _key
       ..fields['lang'] = lang
       ..fields['mine'] = mine.join(',')
       ..fields['piece'] = 'n${DateTime.now().microsecondsSinceEpoch}'
@@ -64,7 +71,7 @@ class Api {
   static Future<String> translate(String text, String source, String target) async {
     final res = await http
         .post(Uri.parse('$base/translate'),
-            headers: {'Content-Type': 'application/json'},
+            headers: jsonHeaders,
             body: jsonEncode({'text': text, 'source': source, 'target': target}))
         .timeout(const Duration(seconds: 25));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -75,7 +82,7 @@ class Api {
   static Future<String> translit(String text, String source, String target) async {
     final res = await http
         .post(Uri.parse('$base/translit'),
-            headers: {'Content-Type': 'application/json'},
+            headers: jsonHeaders,
             body: jsonEncode({'text': text, 'source': source, 'target': target}))
         .timeout(const Duration(seconds: 25));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -86,7 +93,7 @@ class Api {
   static Future<String> summary(String text, String lang) async {
     final res = await http
         .post(Uri.parse('$base/summary'),
-            headers: {'Content-Type': 'application/json'}, body: jsonEncode({'text': text, 'lang': lang}))
+            headers: jsonHeaders, body: jsonEncode({'text': text, 'lang': lang}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
     if (j['error'] != null) throw Exception('${j['error']}');
@@ -97,7 +104,7 @@ class Api {
   static Future<String> relabel(String original, String lang) async {
     final res = await http
         .post(Uri.parse('$base/relabel'),
-            headers: {'Content-Type': 'application/json'}, body: jsonEncode({'original': original, 'lang': lang}))
+            headers: jsonHeaders, body: jsonEncode({'original': original, 'lang': lang}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
     if (j['error'] != null) throw Exception('${j['error']}');
@@ -108,7 +115,7 @@ class Api {
   static Future<String> ask(String question, String label, String lang) async {
     final res = await http
         .post(Uri.parse('$base/ask'),
-            headers: {'Content-Type': 'application/json'}, body: jsonEncode({'question': question, 'label': label, 'lang': lang}))
+            headers: jsonHeaders, body: jsonEncode({'question': question, 'label': label, 'lang': lang}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
     if (j['error'] != null) throw Exception('${j['error']}');
@@ -119,7 +126,7 @@ class Api {
   static Future<Map<String, dynamic>> readPhoto(String imageB64, String lang) async {
     final res = await http
         .post(Uri.parse('$base/read'),
-            headers: {'Content-Type': 'application/json'}, body: jsonEncode({'image': imageB64, 'lang': lang}))
+            headers: jsonHeaders, body: jsonEncode({'image': imageB64, 'lang': lang}))
         .timeout(const Duration(seconds: 70));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
     if (j['error'] != null) throw Exception('${j['error']}');
@@ -132,7 +139,7 @@ class Api {
     try {
       final res = await http
           .post(Uri.parse('$base/speak'),
-              headers: {'Content-Type': 'application/json'}, body: jsonEncode({'text': text, 'lang': lang, if (pan != null) 'pan': pan}))
+              headers: jsonHeaders, body: jsonEncode({'text': text, 'lang': lang, if (pan != null) 'pan': pan}))
           .timeout(const Duration(seconds: 40));
       final j = jsonDecode(res.body) as Map<String, dynamic>;
       final a = j['audio'] as String?;
@@ -146,7 +153,7 @@ class Api {
     try {
       final res = await http
           .post(Uri.parse('$base/feedback'),
-              headers: {'Content-Type': 'application/json'},
+              headers: jsonHeaders,
               body: jsonEncode({'kind': kind, 'text': text, 'lang': lang}))
           .timeout(const Duration(seconds: 20));
       return res.statusCode == 200;
@@ -159,6 +166,7 @@ class Api {
   static Stream<Map<String, dynamic>> talk(List<Map<String, String>> messages, String lang, {double? lat, double? lon}) async* {
     final req = http.Request('POST', Uri.parse('$base/talk'))
       ..headers['Content-Type'] = 'application/json'
+      ..headers['X-Tilda-Key'] = _key
       ..body = jsonEncode({'messages': messages, 'lang': lang, 'voice': !slow, if (lat != null) 'lat': lat, if (lon != null) 'lon': lon});
     final resp = await http.Client().send(req).timeout(const Duration(seconds: 60));
     await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {
