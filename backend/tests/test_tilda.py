@@ -1132,6 +1132,57 @@ def test_speaker_id_none_on_silence(tmp_path):
     assert tools.speaker_id(path, "room-test-2") is None
 
 
+def test_voice_similarity_tells_owner_from_a_stranger(tmp_path):
+    owner, owner_again, stranger = str(tmp_path / "owner.wav"), str(tmp_path / "owner2.wav"), str(tmp_path / "stranger.wav")
+    _tone_wav(owner, 120)
+    _tone_wav(owner_again, 120)
+    _tone_wav(stranger, 260)
+    vec = tools.voiceprint_vector(owner)
+    assert vec is not None
+    assert tools.voice_similarity(vec, owner_again) > 0.80
+    assert tools.voice_similarity(vec, stranger) < 0.80
+
+
+def test_voice_similarity_none_when_unfingerprintable(tmp_path):
+    silence = str(tmp_path / "silence.wav")
+    _tone_wav(silence, 120, seconds=0.0)
+    assert tools.voice_similarity([0.1] * 16, silence) is None
+    assert tools.voice_similarity([], str(tmp_path / "nope.wav")) is None
+
+
+def test_transcribe_rejects_a_voiceprint_mismatch_before_transcribing(monkeypatch, tmp_path):
+    import os
+    from tilda import server
+    monkeypatch.setenv("TILDA_FAKE", "1")
+    import tilda.server as srv
+    owner_wav = str(tmp_path / "owner.wav")
+    stranger_wav = str(tmp_path / "stranger.wav")
+    _tone_wav(owner_wav, 120)
+    _tone_wav(stranger_wav, 260)
+    owner_vec = srv.tools.voiceprint_vector(owner_wav)
+    monkeypatch.setattr(server, "to_wav", lambda raw: stranger_wav)
+    called = {"n": 0}
+    monkeypatch.setattr(server, "transcribe", lambda *a, **k: called.update(n=called["n"] + 1) or (_ for _ in ()).throw(AssertionError("must not transcribe a rejected clip")))
+    c = srv.app.test_client()
+    r = c.post("/transcribe", data={"audio": (open(stranger_wav, "rb"), "s.wav"), "voiceprint": json.dumps(owner_vec)})
+    assert r.get_json() == {"text": "", "rejected": True}
+    assert called["n"] == 0
+    assert not os.path.exists(stranger_wav)  # the rejected clip is deleted, not kept anywhere
+
+
+def test_transcribe_enroll_returns_a_voiceprint(monkeypatch, tmp_path):
+    from tilda import server
+    monkeypatch.setenv("TILDA_FAKE", "1")
+    import tilda.server as srv
+    wav = str(tmp_path / "me.wav")
+    _tone_wav(wav, 150)
+    monkeypatch.setattr(server, "to_wav", lambda raw: wav)
+    c = srv.app.test_client()
+    r = c.post("/transcribe", data={"audio": (open(wav, "rb"), "m.wav"), "enroll": "1"})
+    j = r.get_json()
+    assert isinstance(j.get("voiceprint"), list) and len(j["voiceprint"]) == 16
+
+
 import pytest as _pytest
 
 

@@ -24,6 +24,7 @@ class PersonalStyle {
   bool callDone = false; // the call-word choice and practice has been done or skipped
   bool firstDone = false; // the first successful dictation has happened
   double trainedSeconds = 0; // reviewed speech collected so far
+  List<double>? voiceprint; // this person's own voice fingerprint, kept only here - never stored by the server
   String deviceId = ''; // random, made once on first run; lets the admin dashboard count distinct users without any login
   File? _file;
   Directory? _dataDir;
@@ -78,6 +79,7 @@ class PersonalStyle {
       if (j['meaningLang'] is String) meaningLang = j['meaningLang'] as String;
       trainedSeconds = ((j['trainedSeconds'] ?? 0) as num).toDouble();
       if (j['deviceId'] is String) deviceId = j['deviceId'] as String;
+      if (j['voiceprint'] is List) voiceprint = (j['voiceprint'] as List).map((e) => (e as num).toDouble()).toList();
     } catch (_) {}
     if (deviceId.isEmpty) {
       final r = Random.secure();
@@ -107,6 +109,7 @@ class PersonalStyle {
           'meaningLang': meaningLang,
           'trainedSeconds': trainedSeconds,
           'deviceId': deviceId,
+          if (voiceprint != null) 'voiceprint': voiceprint,
         }),
         flush: true);
   }

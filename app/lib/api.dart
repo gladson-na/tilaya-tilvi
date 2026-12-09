@@ -72,7 +72,8 @@ class Api {
   }
 
   /// Speech to text. [lang] is a code like hi-IN, or 'auto' to let the server find the language.
-  static Future<Map<String, dynamic>> transcribe(Uint8List wav, String lang, List<String> mine, {bool fast = false, String ext = 'wav', String session = ''}) async {
+  static Future<Map<String, dynamic>> transcribe(Uint8List wav, String lang, List<String> mine,
+      {bool fast = false, String ext = 'wav', String session = '', List<double>? voiceprint, bool enroll = false}) async {
     final req = http.MultipartRequest('POST', Uri.parse('$base/transcribe'))
       ..headers['X-Tilda-Key'] = _key
       ..headers['X-Tilda-Device'] = deviceId
@@ -82,6 +83,11 @@ class Api {
       ..files.add(http.MultipartFile.fromBytes('audio', wav, filename: 'a.$ext'));
     if (fast) req.fields['fast'] = '1';
     if (session.isNotEmpty) req.fields['session'] = session; // room mode: lets the server tell speakers apart by voice
+    if (enroll) {
+      req.fields['enroll'] = '1'; // this clip is the owner's own voice: ask the server for its fingerprint
+    } else if (voiceprint != null) {
+      req.fields['voiceprint'] = jsonEncode(voiceprint); // kept on the phone only; sent fresh with every turn, never stored by the server
+    }
     final t0 = DateTime.now();
     final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
     noteSpeed(DateTime.now().difference(t0));

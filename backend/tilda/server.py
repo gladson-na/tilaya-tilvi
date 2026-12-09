@@ -528,10 +528,26 @@ def do_transcribe():
     session = request.form.get("session", "")[:64]  # room-mode recording id: groups clips for speaker coloring
     mine = [x for x in request.form.get("mine", "").split(",") if x][:12]  # the user's own languages
     hints = request.form.get("hints", "")[:400]  # optional personal word list, used for this request only
+    enroll = request.form.get("enroll") == "1"  # this clip is the owner's voice: send its fingerprint back
+    owner_vec = None
+    if not enroll:
+        try:
+            owner_vec = json.loads(request.form.get("voiceprint", "")) or None
+        except ValueError:
+            owner_vec = None
     try:
         wav = to_wav(raw)
     except BadAudio as e:
         return jsonify(error=str(e)), 400
+    if owner_vec:
+        try:
+            sim = tools.voice_similarity(owner_vec, wav)
+        except Exception as e:
+            sim = None
+            app.logger.warning("voice_similarity failed: %s", e)
+        if sim is not None and sim < 0.80:  # someone else's voice: never transcribed, never logged
+            os.unlink(wav)
+            return jsonify(text="", rejected=True)
     speaker = None
     if session:
         try:
@@ -577,6 +593,8 @@ def do_transcribe():
                               action=interpret(res.text))
                 if speaker is not None:
                     answer["speaker"] = speaker
+                if enroll:
+                    answer["voiceprint"] = tools.voiceprint_vector(wav)
                 if piece:
                     _DONE[cache_key] = answer
                     while len(_DONE) > 200:

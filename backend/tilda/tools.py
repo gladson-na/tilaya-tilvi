@@ -127,6 +127,27 @@ def _voiceprint(wav_path: str):
     return v / norm if norm > 1e-6 else None
 
 
+def voiceprint_vector(wav_path: str) -> list[float] | None:
+    """The same fingerprint as speaker_id, as a plain list of floats so the phone can keep it (the phone,
+    not us, holds onto it between conversations - this just computes it once, for the phone to store)."""
+    v = _voiceprint(wav_path)
+    return None if v is None else v.tolist()
+
+
+def voice_similarity(vec, wav_path: str) -> float | None:
+    """How closely this clip's voice matches a voiceprint the phone sent back to us. None if either side
+    can't be fingerprinted (silence, a broken file, or a vector from a different format) - caller should
+    then just let the clip through rather than guess."""
+    import numpy as np
+    v = _voiceprint(wav_path)
+    if v is None or not vec:
+        return None
+    a = np.asarray(vec, dtype=np.float64)
+    if a.shape != v.shape:
+        return None
+    return float(np.dot(a, v))
+
+
 def speaker_id(wav_path: str, session: str) -> int | None:
     """Which speaker (0-based, within this one recording) this clip's voice most resembles, learning new
     speakers as they turn up. None when the clip can't be fingerprinted (caller should just not color it)."""

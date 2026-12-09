@@ -260,10 +260,22 @@ class _TalkScreenState extends State<TalkScreen> {
     });
     final wav = await _mic.stop();
     if (!_active) return;
+    final myVoice = widget.style.voiceprint;
     try {
       final Map<String, dynamic> j = wav.length < 600
           ? {'text': ''}
-          : await Api.transcribe(wav, _lang.isEmpty ? 'auto' : _lang, widget.style.myLangs.toList(), fast: true, ext: _mic.ext);
+          : await Api.transcribe(wav, _lang.isEmpty ? 'auto' : _lang, widget.style.myLangs.toList(),
+              fast: true, ext: _mic.ext, voiceprint: myVoice, enroll: myVoice == null);
+      if (j['voiceprint'] is List) {
+        widget.style.voiceprint = (j['voiceprint'] as List).map((e) => (e as num).toDouble()).toList();
+        unawaited(widget.style.save());
+      }
+      if (j['rejected'] == true) {
+        // someone else's voice: never shown, never counted as a miss - just keep listening for the real owner
+        _finishing = false;
+        await _listen();
+        return;
+      }
       final text = ((j['text'] ?? '') as String).trim();
       final lang = (j['language'] ?? '') as String;
       if (_lang.isEmpty && lang.isNotEmpty && lang != 'unknown') _lang = lang;
