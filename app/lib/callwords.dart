@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'api.dart';
 import 'live_stt.dart';
 import 'personal_style.dart';
 import 'widgets.dart';
@@ -130,12 +132,14 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   static const _done = Color(0xFF8FD3BC); // a finished try: white turns green
   static const _red = Color(0xFFB3261E);
   final _stt = LiveStt();
+  final _player = AudioPlayer();
   late final AnimationController _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 650))..repeat(reverse: true);
   final _cnt = <String, int>{}; // tries finished per phrase (3 = ready)
   String _active = ''; // the phrase being practised
   bool _listening = false; // the mic is open
   bool _proc = false; // the phone is checking what it heard
   bool _fail = false; // the last try did not count: the segment flashes red
+  bool _playing = false; // the sample phrase is being fetched or played
   String _heard = '';
   String _note = '';
   bool _noteBad = false;
@@ -161,7 +165,27 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     _cap?.cancel();
     _blink.dispose();
     _stt.stop();
+    _player.stop();
     super.dispose();
+  }
+
+  /// Plays "Hey Tilaya" (or whichever phrase is active) so the person can hear it before repeating it.
+  Future<void> _listen() async {
+    if (_playing || _listening || _proc || _active.isEmpty) return;
+    setState(() => _playing = true);
+    final bytes = await Api.speak('${CallWords.label(_active)} Tilaya', _locale);
+    if (!mounted) return;
+    if (bytes == null) {
+      setState(() {
+        _playing = false;
+        _note = 'Could not play the sample right now. Just read it and say it yourself.';
+        _noteBad = true;
+      });
+      return;
+    }
+    await _player.play(BytesSource(bytes));
+    await _player.onPlayerComplete.first;
+    if (mounted) setState(() => _playing = false);
   }
 
   String get _locale {
@@ -233,6 +257,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   }
 
   Future<void> _start() async {
+    await _player.stop(); // never let the mic hear the sample we just played
     setState(() {
       _listening = true;
       _fail = false;
@@ -399,6 +424,8 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
                 const Text('Tap a phrase, then tap the mic and say it three times.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
                 const SizedBox(height: 14),
                 for (final k in _rows) _pill(k),
+                const SizedBox(height: 4),
+                _listenButton(),
                 const SizedBox(height: 6),
                 _status(),
                 const SizedBox(height: 8),
@@ -541,6 +568,18 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       const SizedBox(height: 6),
       Text(label, style: const TextStyle(color: kInk, fontSize: 16)),
     ]);
+  }
+
+  /// Hear the active phrase said aloud before repeating it.
+  Widget _listenButton() {
+    if (_active.isEmpty) return const SizedBox.shrink();
+    return TextButton.icon(
+      onPressed: (_playing || _listening || _proc) ? null : _listen,
+      icon: _playing
+          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: kPrimary))
+          : const Icon(Icons.volume_up, color: kPrimary),
+      label: Text('Hear “${CallWords.label(_active)} Tilaya”', style: const TextStyle(color: kPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+    );
   }
 }
 
