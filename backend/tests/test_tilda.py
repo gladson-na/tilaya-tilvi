@@ -358,6 +358,20 @@ def test_dashboard_is_forbidden_when_no_admin_key_is_set(monkeypatch):
     assert c.get("/dash?key=anything").status_code == 403
 
 
+def test_free_tier_daily_cap_and_pro_exemption(monkeypatch):
+    import tilda.server as srv
+    c = srv.app.test_client()
+    monkeypatch.setenv("TILDA_FREE_DAILY_CAP", "2")
+    headers = {"X-Tilda-Device": "cap-test-device-1"}
+    codes = [c.post("/act", json={"text": "hi"}, headers=headers).status_code for _ in range(3)]
+    assert codes[:2] == [200, 200] and codes[2] == 429
+
+    srv.mark_pro("pro-test-device-1", "monthly")
+    pro_headers = {"X-Tilda-Device": "pro-test-device-1"}
+    codes = [c.post("/act", json={"text": "hi"}, headers=pro_headers).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 200]
+
+
 def test_groq_engine_is_second_in_chain_and_needs_key(monkeypatch):
     from tilda.engines import default_chain, GroqEngine, EngineError
     chain = default_chain()

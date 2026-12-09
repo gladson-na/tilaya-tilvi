@@ -62,6 +62,42 @@ _BANNED: set[str] = set()  # shortcut: resets on server restart, not persisted; 
 _SEEN_TODAY = {"day": "", "ids": set()}
 _USAGE_LOG = os.environ.get("TILDA_USAGE_LOG", "/tmp/tilda_usage.jsonl")
 
+# Paid plans (₹99/month, ₹999/year): once an id is marked pro, the free-tier daily cap below no
+# longer applies to it. Nothing calls mark_pro yet — that's for whatever verifies a real purchase
+# (Google Play Billing webhook once that's set up in Play Console; can't be wired from code alone).
+_PRO_FILE = os.environ.get("TILDA_PRO_LOG", "/tmp/tilda_pro.jsonl")
+_PRO: set[str] = set()  # shortcut: resets on restart, reloaded from _PRO_FILE below (itself on /tmp, so also lost on a Render redeploy until this moves to a real database)
+_USER_DAY: dict[str, dict] = {}  # device/user id -> {"day", "n"}, for the free-tier cap; shortcut: resets on restart, same as _DAY above
+# Routes that don't use paid speech/AI credits, so they're not capped by the free-tier limit.
+_UNCAPPED_ROUTES = {"/feedback", "/relabel"}
+
+
+def _load_pro() -> None:
+    try:
+        with open(_PRO_FILE, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    _PRO.add(json.loads(line)["id"])
+                except (json.JSONDecodeError, KeyError):
+                    pass
+    except OSError:
+        pass
+
+
+_load_pro()
+
+
+def mark_pro(id_: str, plan: str) -> None:
+    """Call once a subscription purchase is verified. Nothing calls this yet (see _PRO above)."""
+    if not id_:
+        return
+    _PRO.add(id_)
+    try:
+        with open(_PRO_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"id": id_, "plan": plan, "since": tools.now_text()}) + "\n")
+    except OSError:
+        pass
+
 
 def _log_usage(device: str) -> None:
     if not device:
@@ -114,9 +150,17 @@ def _guard():
     if _DAY["day"] != day:
         _DAY.update(day=day, n=0)
     _DAY["n"] += 1
-    _log_usage(request.headers.get("X-Tilda-Device", "")[:64])
+    device = request.headers.get("X-Tilda-Device", "")[:64]
+    _log_usage(device)
     if _DAY["n"] > int(os.environ.get("TILDA_DAILY_CAP", "3000")):
         return jsonify(error="daily limit reached"), 429
+    if device and device not in _PRO and request.path not in _UNCAPPED_ROUTES:
+        rec = _USER_DAY.setdefault(device, {"day": "", "n": 0})
+        if rec["day"] != day:
+            rec.update(day=day, n=0)
+        rec["n"] += 1
+        if rec["n"] > int(os.environ.get("TILDA_FREE_DAILY_CAP", "50")):
+            return jsonify(error="free_limit", message="Free plan: 50 uses a day. ₹99/month or ₹999/year removes the limit."), 429
     return None
 
 
@@ -210,6 +254,7 @@ td,th{{border-bottom:1px solid #CFE0D9;padding:8px;text-align:left;font-size:14p
 <div class="card"><b>{_DAY['n']}</b>requests today</div>
 <div class="card"><b>{len(today_ids)}</b>people today</div>
 <div class="card"><b>{len(week_ids)}</b>people this week</div>
+<div class="card"><b>{len(_PRO)}</b>paid subscribers</div>
 </div>
 <h2>Complaints &amp; suggestions</h2>
 <table><tr><th>When</th><th>Kind</th><th>Language</th><th>Text</th></tr>{rows}</table>
