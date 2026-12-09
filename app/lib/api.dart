@@ -17,6 +17,9 @@ const kLangs = {
   'sat-IN': 'Santali', 'mni-IN': 'Manipuri', 'brx-IN': 'Bodo',
 };
 
+/// Keep this in step with pubspec.yaml's version line, so the update banner knows when it's behind.
+const kAppVersion = '0.1.0';
+
 /// The one place the server address lives. Settings can change it.
 class Api {
   static String base = 'https://tilda-backend-opfj.onrender.com';
@@ -42,6 +45,17 @@ class Api {
       slowSeen = true;
     } else if (d.inSeconds < 4) {
       slowSeen = false;
+    }
+  }
+
+  /// The latest version the server knows about, and where to update, or null if the check fails.
+  static Future<(String, String)?> latestVersion() async {
+    try {
+      final res = await http.get(Uri.parse('$base/version')).timeout(const Duration(seconds: 8));
+      final j = jsonDecode(res.body) as Map<String, dynamic>;
+      return ((j['latest'] ?? '') as String, (j['url'] ?? '') as String);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -175,6 +189,17 @@ class Api {
       yield jsonDecode(line) as Map<String, dynamic>;
     }
   }
+}
+
+/// True if [a] (e.g. the server's "latest") is a newer version number than [b] (e.g. kAppVersion).
+bool isNewerVersion(String a, String b) {
+  final pa = a.split('.').map((s) => int.tryParse(s) ?? 0).toList();
+  final pb = b.split('.').map((s) => int.tryParse(s) ?? 0).toList();
+  for (var i = 0; i < 3; i++) {
+    final x = i < pa.length ? pa[i] : 0, y = i < pb.length ? pb[i] : 0;
+    if (x != y) return x > y;
+  }
+  return false;
 }
 
 Uint8List pcmToWav(Uint8List pcm) {

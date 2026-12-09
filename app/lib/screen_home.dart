@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'personal_style.dart';
@@ -97,6 +98,63 @@ class _SetupScreenState extends State<SetupScreen> {
       );
 }
 
+/// Checks the server once for a newer version and, if there is one, shows a dismissible
+/// banner linking to the Play Store. Shows nothing while checking, on failure, or once dismissed.
+class _UpdateBanner extends StatefulWidget {
+  const _UpdateBanner();
+  @override
+  State<_UpdateBanner> createState() => _UpdateBannerState();
+}
+
+class _UpdateBannerState extends State<_UpdateBanner> {
+  String? _url;
+  bool _dismissed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.latestVersion().then((v) {
+      if (v == null || !mounted) return;
+      final (latest, url) = v;
+      if (isNewerVersion(latest, kAppVersion)) setState(() => _url = url);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_url == null || _dismissed) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: kMint,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => launchUrl(Uri.parse(_url!), mode: LaunchMode.externalApplication),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(children: [
+              const Icon(Icons.system_update, color: kPrimary, size: 22),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text('A new version of Tilda is ready. Tap to update.',
+                    style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 14)),
+              ),
+              IconButton(
+                onPressed: () => setState(() => _dismissed = true),
+                icon: const Icon(Icons.close, color: kSub, size: 18),
+                tooltip: 'Dismiss',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Home: one clear way to start talking, then the other things Tilda does.
 class HomeScreen extends StatelessWidget {
   final VoidCallback onTalk, onCapture, onNotes, onTranslate, onSettings;
@@ -152,6 +210,7 @@ class HomeScreen extends StatelessWidget {
                 IconButton(onPressed: onSettings, icon: const Icon(Icons.settings_outlined, color: kInk, size: 28), tooltip: 'Settings'),
               ]),
               const SizedBox(height: 4),
+              const _UpdateBanner(),
               const Text('What can I help with?', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800, height: 1.15)),
               const SizedBox(height: 12),
               TildaCard(

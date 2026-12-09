@@ -130,6 +130,15 @@ def health():
     return "ok"
 
 
+@app.get("/version")
+def version():
+    """What the latest Play Store build is, so old installs can show an update banner."""
+    return jsonify(
+        latest=os.environ.get("TILDA_LATEST_VERSION", "0.1.0"),
+        url=os.environ.get("TILDA_PLAY_STORE_URL", "https://play.google.com/store/apps/details?id=com.tilda.app"),
+    )
+
+
 @app.get("/status")
 def status():
     """Which voice keys are set. The test page shows a plain 'key not set' note instead of failing."""
