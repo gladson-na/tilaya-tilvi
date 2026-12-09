@@ -28,7 +28,13 @@ class Api {
   /// Not a secret against a determined copier (R8 scrambles names, not string constants), but it
   /// stops a scraped backend URL from being hit directly by scripts or other apps.
   static const String _key = 'tilda-app-v1-f3a9c2';
-  static const Map<String, String> jsonHeaders = {'Content-Type': 'application/json', 'X-Tilda-Key': _key};
+
+  /// Random id made once on this phone (personal_style.dart), sent with every call so the
+  /// admin dashboard can count distinct users without needing anyone to sign in.
+  static String deviceId = '';
+
+  static Map<String, String> get jsonHeaders =>
+      {'Content-Type': 'application/json', 'X-Tilda-Key': _key, 'X-Tilda-Device': deviceId};
 
   /// Slow internet: switched on by hand in Settings, or by itself when uploads take too long (2G).
   static bool saver = false;
@@ -69,6 +75,7 @@ class Api {
   static Future<Map<String, dynamic>> transcribe(Uint8List wav, String lang, List<String> mine, {bool fast = false, String ext = 'wav', String session = ''}) async {
     final req = http.MultipartRequest('POST', Uri.parse('$base/transcribe'))
       ..headers['X-Tilda-Key'] = _key
+      ..headers['X-Tilda-Device'] = deviceId
       ..fields['lang'] = lang
       ..fields['mine'] = mine.join(',')
       ..fields['piece'] = 'n${DateTime.now().microsecondsSinceEpoch}'
@@ -182,6 +189,7 @@ class Api {
     final req = http.Request('POST', Uri.parse('$base/talk'))
       ..headers['Content-Type'] = 'application/json'
       ..headers['X-Tilda-Key'] = _key
+      ..headers['X-Tilda-Device'] = deviceId
       ..body = jsonEncode({'messages': messages, 'lang': lang, 'voice': !slow, if (lat != null) 'lat': lat, if (lon != null) 'lon': lon});
     final resp = await http.Client().send(req).timeout(const Duration(seconds: 60));
     await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -23,6 +24,7 @@ class PersonalStyle {
   bool callDone = false; // the call-word choice and practice has been done or skipped
   bool firstDone = false; // the first successful dictation has happened
   double trainedSeconds = 0; // reviewed speech collected so far
+  String deviceId = ''; // random, made once on first run; lets the admin dashboard count distinct users without any login
   File? _file;
   Directory? _dataDir;
 
@@ -75,7 +77,13 @@ class PersonalStyle {
       if (j['copyLang'] is String) copyLang = j['copyLang'] as String;
       if (j['meaningLang'] is String) meaningLang = j['meaningLang'] as String;
       trainedSeconds = ((j['trainedSeconds'] ?? 0) as num).toDouble();
+      if (j['deviceId'] is String) deviceId = j['deviceId'] as String;
     } catch (_) {}
+    if (deviceId.isEmpty) {
+      final r = Random.secure();
+      deviceId = List.generate(16, (_) => r.nextInt(16).toRadixString(16)).join();
+      await save();
+    }
   }
 
   Future<void> save() async {
@@ -98,6 +106,7 @@ class PersonalStyle {
           'copyLang': copyLang,
           'meaningLang': meaningLang,
           'trainedSeconds': trainedSeconds,
+          'deviceId': deviceId,
         }),
         flush: true);
   }

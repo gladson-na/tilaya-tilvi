@@ -252,6 +252,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     _style.load().then((_) {
       if (!mounted) return;
+      Api.deviceId = _style.deviceId;
       setState(() => _styleLoaded = true);
       Future.delayed(const Duration(milliseconds: 800), _startHearHome);
       unawaited(_applyBgListen());

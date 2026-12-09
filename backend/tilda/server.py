@@ -57,6 +57,25 @@ _DONE = OrderedDict()  # piece id -> finished answer, so a retried upload is not
 # config file. Nothing here is real; touching one just gets the IP banned from every route.
 _BANNED: set[str] = set()  # shortcut: resets on server restart, not persisted; fine for a free/starter dyno
 
+# Distinct devices seen today, for the dashboard. Shortcut: resets on server restart, not persisted;
+# TILDA_USAGE_LOG is the durable record (also resets on a free-dyno restart, which is fine for now).
+_SEEN_TODAY = {"day": "", "ids": set()}
+_USAGE_LOG = os.environ.get("TILDA_USAGE_LOG", "/tmp/tilda_usage.jsonl")
+
+
+def _log_usage(device: str) -> None:
+    if not device:
+        return
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    if _SEEN_TODAY["day"] != day:
+        _SEEN_TODAY.update(day=day, ids=set())
+    _SEEN_TODAY["ids"].add(device)
+    try:
+        with open(_USAGE_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "device": device}) + "\n")
+    except OSError:
+        pass
+
 
 @app.route("/admin", methods=["GET", "POST"])
 @app.route("/wp-login.php", methods=["GET", "POST"])
@@ -95,6 +114,7 @@ def _guard():
     if _DAY["day"] != day:
         _DAY.update(day=day, n=0)
     _DAY["n"] += 1
+    _log_usage(request.headers.get("X-Tilda-Device", "")[:64])
     if _DAY["n"] > int(os.environ.get("TILDA_DAILY_CAP", "3000")):
         return jsonify(error="daily limit reached"), 429
     return None
@@ -128,6 +148,72 @@ def index():
 @app.get("/health")
 def health():
     return "ok"
+
+
+def _tail_jsonl(path: str, limit: int) -> list[dict]:
+    """Last [limit] lines of a JSONL file, newest first. Missing file or bad lines are skipped."""
+    out: list[dict] = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError:
+        return out
+    for line in reversed(lines[-5000:]):  # shortcut: only looks at the most recent 5000 lines
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+        if len(out) >= limit:
+            break
+    return out
+
+
+@app.get("/dash")
+def dashboard():
+    """Usage counts and recent complaints/suggestions. A shared key today; Google sign-in layers on top later."""
+    import html as _html
+    want = os.environ.get("ADMIN_KEY")
+    if not want or request.args.get("key") != want:
+        return jsonify(error="forbidden"), 403
+
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    today_ids = _SEEN_TODAY["ids"] if _SEEN_TODAY["day"] == day else set()
+    week_cutoff = time.time() - 7 * 86400
+    week_ids: set[str] = set()
+    for rec in _tail_jsonl(_USAGE_LOG, 5000):
+        try:
+            t = time.mktime(time.strptime(rec["time"], "%Y-%m-%dT%H:%M:%SZ"))
+        except (KeyError, ValueError):
+            continue
+        if t >= week_cutoff:
+            week_ids.add(rec.get("device", ""))
+    week_ids.discard("")
+
+    feedback = _tail_jsonl(os.environ.get("FEEDBACK_LOG", "/tmp/tilda_feedback.jsonl"), 50)
+    rows = "".join(
+        f"<tr><td>{_html.escape(r.get('time', ''))}</td><td>{_html.escape(r.get('kind', ''))}</td>"
+        f"<td>{_html.escape(r.get('lang', ''))}</td><td>{_html.escape(r.get('text', ''))}</td></tr>"
+        for r in feedback
+    ) or "<tr><td colspan=4>Nothing yet.</td></tr>"
+
+    return Response(f"""<!doctype html><html><head><meta charset="utf-8">
+<title>Tilda dashboard</title>
+<style>body{{font-family:sans-serif;margin:24px;color:#13211D}}
+.cards{{display:flex;gap:16px;margin-bottom:24px}}
+.card{{background:#E1F3EC;border-radius:12px;padding:16px 20px;min-width:140px}}
+.card b{{font-size:28px;display:block}}
+table{{border-collapse:collapse;width:100%}}
+td,th{{border-bottom:1px solid #CFE0D9;padding:8px;text-align:left;font-size:14px;vertical-align:top}}</style>
+</head><body>
+<h1>Tilda</h1>
+<div class="cards">
+<div class="card"><b>{_DAY['n']}</b>requests today</div>
+<div class="card"><b>{len(today_ids)}</b>people today</div>
+<div class="card"><b>{len(week_ids)}</b>people this week</div>
+</div>
+<h2>Complaints &amp; suggestions</h2>
+<table><tr><th>When</th><th>Kind</th><th>Language</th><th>Text</th></tr>{rows}</table>
+</body></html>""", mimetype="text/html")
 
 
 @app.get("/version")

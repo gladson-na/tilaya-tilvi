@@ -341,6 +341,23 @@ def test_health_wakes_server():
     assert r.status_code == 200 and r.data == b"ok"
 
 
+def test_dashboard_needs_the_admin_key(monkeypatch):
+    import tilda.server as srv
+    c = srv.app.test_client()
+    monkeypatch.setenv("ADMIN_KEY", "secret123")
+    assert c.get("/dash").status_code == 403
+    assert c.get("/dash?key=wrong").status_code == 403
+    r = c.get("/dash?key=secret123")
+    assert r.status_code == 200 and b"people today" in r.data
+
+
+def test_dashboard_is_forbidden_when_no_admin_key_is_set(monkeypatch):
+    import tilda.server as srv
+    c = srv.app.test_client()
+    monkeypatch.delenv("ADMIN_KEY", raising=False)
+    assert c.get("/dash?key=anything").status_code == 403
+
+
 def test_groq_engine_is_second_in_chain_and_needs_key(monkeypatch):
     from tilda.engines import default_chain, GroqEngine, EngineError
     chain = default_chain()
