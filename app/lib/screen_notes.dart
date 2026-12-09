@@ -264,7 +264,7 @@ class _NotesScreenState extends State<NotesScreen> {
         try {
           final j = await Api.transcribe(wav, 'auto', widget.style.myLangs.toList(),
               fast: true, ext: (wav.length > 4 && wav[0] == 0x52 && wav[1] == 0x49) ? 'wav' : _mic.ext,
-              session: _mode == NoteMode.audio ? _id : '');
+              session: _id);
           if (ep != _epoch) continue; // cancelled while this piece was on its way
           _waiting.removeAt(0);
           final text = ((j['text'] ?? '') as String).trim();
@@ -526,7 +526,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   Row(children: [
                     Icon(Icons.fiber_manual_record, size: 14, color: _on ? (_quiet ? Colors.grey : Colors.redAccent) : kSub),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(_mode == NoteMode.video ? 'Written as you speak, in any language' : 'Room mode: color-coded by who\'s talking', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
+                    Expanded(child: Text('Written as you speak, in any language, color-coded by who\'s talking', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
                   ]),
                   _picker('2nd copy, written in', _l2, (v) => _pick(true, v)),
                   _picker('Translation in', _l3, (v) => _pick(false, v)),
