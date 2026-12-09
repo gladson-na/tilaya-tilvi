@@ -150,8 +150,7 @@ class _SavedDetailState extends State<SavedDetail> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (_photo != null)
-              ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.file(_photo!, height: 170, fit: BoxFit.cover)),
+            if (_photo != null) PolaroidPhoto(image: FileImage(_photo!)),
             if (keys.length > 1)
               Padding(
                 padding: const EdgeInsets.only(top: 10),

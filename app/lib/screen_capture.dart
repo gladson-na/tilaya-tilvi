@@ -484,8 +484,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (_photo != null)
-                ClipRRect(borderRadius: BorderRadius.circular(16), child: SizedBox(height: 150, width: double.infinity, child: Image.memory(_photo!, fit: BoxFit.cover))),
+              if (_photo != null) PolaroidPhoto(image: MemoryImage(_photo!), height: 150),
               const SizedBox(height: 14),
               for (final qa in _qa)
                 Container(

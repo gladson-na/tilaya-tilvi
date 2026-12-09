@@ -75,6 +75,25 @@ class TildaCard extends StatelessWidget {
       );
 }
 
+/// A captured photo framed like a classic Polaroid: a white border, thicker along the
+/// bottom, with a soft shadow. Used wherever Capture shows or saves a photo.
+class PolaroidPhoto extends StatelessWidget {
+  final ImageProvider image;
+  final double height;
+  const PolaroidPhoto({super.key, required this.image, this.height = 170});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 26),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(4),
+          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))],
+        ),
+        child: Image(image: image, height: height, width: double.infinity, fit: BoxFit.cover),
+      );
+}
+
 enum OrbState { idle, listening, reading, thinking, speaking }
 
 String orbLabel(OrbState s) {
