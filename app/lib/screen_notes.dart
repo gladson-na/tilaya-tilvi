@@ -9,6 +9,7 @@ import 'api.dart';
 import 'personal_style.dart';
 import 'screen_saved.dart';
 import 'store.dart';
+import 'voice_correct.dart';
 import 'widgets.dart';
 
 const _native = MethodChannel('tilda/native');
@@ -271,9 +272,12 @@ class _NotesScreenState extends State<NotesScreen> {
           final lang = (j['language'] ?? 'auto') as String;
           if (lang != 'unknown') _src = lang;
           if (text.isEmpty) continue;
+          final r = VoiceCorrect.process(_segs, j['speaker'] as int?, text);
           _set(() {
-            _spoken = _spoken.isEmpty ? text : '$_spoken $text';
-            _segs.add((j['speaker'] as int?, text));
+            _spoken = r.spoken;
+            _segs
+              ..clear()
+              ..addAll(r.segs);
           });
           _keep();
           unawaited(_extras(text).then((_) => _keep()));
