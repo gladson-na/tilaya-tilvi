@@ -149,7 +149,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
   Future<void> _start() async {
     if (!await _mic.permit()) {
-      _set(() => _status = 'Please allow the microphone for Tilda.');
+      _set(() => _status = 'Please allow the microphone for Tilaya.');
       return;
     }
     if (_mode == NoteMode.audio && !await _consentToRecord()) return;
@@ -172,7 +172,7 @@ class _NotesScreenState extends State<NotesScreen> {
     } else {
       // Fallback: the microphone, which only hears what the speaker plays.
       if (!await _mic.start(_onLevel)) {
-        _set(() => _status = 'Please allow the microphone for Tilda.');
+        _set(() => _status = 'Please allow the microphone for Tilaya.');
         return;
       }
       await _service(true); // after the microphone is allowed: Android refuses a mic service before that

@@ -50,7 +50,7 @@ def _key(api_key=None):
 def system_prompt(lang: str, extra: str = "") -> str:
     name = LANG_NAMES.get(lang, "the user's language")
     from .tools import now_text
-    base = (f"You are Tilda, a friendly voice assistant talking with someone out loud. Reply in {name}, "
+    base = (f"You are Tilaya, a friendly voice assistant talking with someone out loud. Reply in {name}, "
             "in the same script the person uses. Keep answers to one to three short sentences, plain speech, "
             "You are a woman, so use feminine forms of speech where the language has them. no lists, no markdown, no emojis. "
             "If you are not sure, say so briefly. Do not ask a question back unless you need an answer to help. "
@@ -132,7 +132,7 @@ _END = re.compile(r"(?<=[.!?\u0964\u0965])\s+")
 
 
 def stream_turn(messages, lang: str, api_key=None, extra: str = "", voice: bool = True):
-    """Yields {"text", "audio"} one sentence at a time, so Tilda starts talking after the first sentence."""
+    """Yields {"text", "audio"} one sentence at a time, so Tilaya starts talking after the first sentence."""
     key = _key(api_key)
     turns = [{"role": m["role"], "content": str(m["content"])[:1500]}
              for m in (messages or []) if m.get("role") in ("user", "assistant")][-12:]

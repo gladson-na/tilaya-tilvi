@@ -17,10 +17,10 @@ class PersonalStyle {
   String copyLang = ''; // Notes: second copy of what was said, in this language's script ('' = off)
   String meaningLang = ''; // Notes: translation into this language ('' = off)
   String notesLang = 'hi-IN'; // the language notes are also written or translated into
-  final Set<String> callWords = {'hey'}; // how this person likes to call Tilda: hey, ae, oye, o, arre, suno, ok
+  final Set<String> callWords = {'hey'}; // how this person likes to call Tilaya: hey, ae, oye, o, arre, suno, ok
   final Set<String> callHeard = {}; // how the phone's speech engine actually wrote their calls (learned in practice)
   final Set<String> callTrained = {}; // call-words practised three times: these will work
-  bool bgListen = false; // keep listening for "Hey Tilda" with the screen on another app (a notification shows; uses battery)
+  bool bgListen = false; // keep listening for "Hey Tilaya" with the screen on another app (a notification shows; uses battery)
   bool callDone = false; // the call-word choice and practice has been done or skipped
   bool firstDone = false; // the first successful dictation has happened
   double trainedSeconds = 0; // reviewed speech collected so far

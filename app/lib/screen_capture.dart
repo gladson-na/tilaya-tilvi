@@ -15,8 +15,8 @@ import 'screen_saved.dart';
 import 'store.dart';
 import 'widgets.dart';
 
-/// A live camera inside Tilda. Point it at a sign, a medicine strip or a bill, tap the big button,
-/// and Tilda reads the words, translates them into the language you pick, and says them out loud.
+/// A live camera inside Tilaya. Point it at a sign, a medicine strip or a bill, tap the big button,
+/// and Tilaya reads the words, translates them into the language you pick, and says them out loud.
 class CaptureScreen extends StatefulWidget {
   final PersonalStyle style;
   final bool autoStart; // opened by voice; the camera is live either way
@@ -87,7 +87,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     try {
       final all = await availableCameras();
       if (all.isEmpty) {
-        _set(() => _camError = 'This phone has no camera Tilda can use.');
+        _set(() => _camError = 'This phone has no camera Tilaya can use.');
         return;
       }
       final back = all.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => all.first);
@@ -106,7 +106,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
       });
     } on CameraException catch (e) {
       _set(() => _camError = e.code.contains('Denied') || e.code.contains('Access')
-          ? 'Please allow the camera for Tilda: Settings, Apps, Tilda, Permissions.'
+          ? 'Please allow the camera for Tilaya: Settings, Apps, Tilaya, Permissions.'
           : 'The camera could not start. Please close other camera apps and try again.');
     } catch (_) {
       _set(() => _camError = 'The camera could not start. Please try again.');

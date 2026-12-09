@@ -6,20 +6,26 @@ import 'package:tilda_app/personal_style.dart';
 void main() {
   final s = PersonalStyle();
 
-  test('call-words and Tilda are stripped from the start', () {
+  test('call-words and Tilaya are stripped from the start', () {
+    expect(CallWords.strip('Ae Tilaya, capture this', s), 'capture this');
+    expect(CallWords.strip('hey tilaya what is the weather', s), 'what is the weather');
+    expect(CallWords.strip('Suno Tiliya I have a complaint', s), 'I have a complaint');
+    expect(CallWords.strip('Oye टिलाया कैमरा खोलो', s), 'कैमरा खोलो');
+    expect(CallWords.strip('ए तिलाया मौसम कैसा है', s), 'मौसम कैसा है');
+  });
+
+  test('the old Tilda-family names still work, for anyone already trained on them', () {
     expect(CallWords.strip('Ae Tilda, capture this', s), 'capture this');
-    expect(CallWords.strip('hey tilda what is the weather', s), 'what is the weather');
     expect(CallWords.strip('Suno Telda I have a complaint', s), 'I have a complaint');
     expect(CallWords.strip('Oye टिल्डा कैमरा खोलो', s), 'कैमरा खोलो');
-    expect(CallWords.strip('ए तिल्दा मौसम कैसा है', s), 'मौसम कैसा है');
     expect(CallWords.strip('Arre Tilde read this', s), 'read this');
   });
 
   test('ordinary sentences are left alone', () {
     expect(CallWords.strip('what time is it', s), 'what time is it');
-    expect(CallWords.strip('Tilda', s), 'Tilda');
+    expect(CallWords.strip('Tilaya', s), 'Tilaya');
     expect(CallWords.called('okay now what', s), false);
-    expect(CallWords.called('Hey Tilda', s), true);
+    expect(CallWords.called('Hey Tilaya', s), true);
   });
 
   test('practice accepts the name written in other Indian scripts', () {
@@ -30,7 +36,10 @@ void main() {
   });
 
   test('practice is kind to how phones mishear the name', () {
-    for (final h in ['hey tillie', 'a dilla', 'hey zelda', 'hey tilly', 'ae telda', 'oye dilda', 'hey till the', 'Hai till the', 'hey tell the', 'Airtel da', 'hey']) {
+    for (final h in [
+      'hey tillie', 'a dilla', 'hey zelda', 'hey tilly', 'ae telda', 'oye dilda', 'hey till the', 'Hai till the',
+      'hey tell the', 'Airtel da', 'hey', 'hey tilaiya', 'ae teliya', 'oye dilaya',
+    ]) {
       expect(CallWords.learn(h, PersonalStyle()), true, reason: h);
     }
     for (final h in ['hello there', 'okay now what', 'good morning everyone']) {
@@ -55,8 +64,8 @@ void main() {
 
   testWidgets('voice setup shows the phrases and keeps Done locked until practised', (tester) async {
     await tester.pumpWidget(MaterialApp(home: CallWordsScreen(style: PersonalStyle(), onDone: () {})));
-    expect(find.text('Say hello to Tilda'), findsOneWidget);
-    expect(find.text('Hey Tilda'), findsOneWidget);
+    expect(find.text('Say hello to Tilaya'), findsOneWidget);
+    expect(find.text('Hey Tilaya'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
     final done = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Done'));
     expect(done.onPressed, isNull);

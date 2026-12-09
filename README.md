@@ -1,4 +1,4 @@
-# Tilda
+# Tilaya
 - backend/  Python API: fallback chain of speech engines + greeting detection (tests included)
 - app/      Flutter app for Android and Windows (one codebase)
 - .github/workflows/build.yml  builds the Android APK and the Windows app in the cloud
@@ -30,7 +30,7 @@ The first commit in this repo is dated 15 Nov 2026. Everything below is visible 
 - Talk noise fix (ignores fan and room noise).
 - Capture: live in-app camera reads text in a photo, translates it and speaks it. Offline reading for Hindi and English.
 - Notes and Capture photos saved on the phone, with a Saved list. Summary retry.
-- Call-words: choose how you call Tilda (Hey, Ae, Oye, O, Arre, Suno, Ok), practise, and Tilda learns your accent.
+- Call-words: choose how you call Tilaya (Hey, Ae, Oye, O, Arre, Suno, Ok), practise, and Tilaya learns your accent.
 - Live web answers in Talk.
 - New smooth 2D orb. Screen fills the camera hole.
 - Automatic tests that install and open the app on Android 7, 8, 10, 13 and 14.

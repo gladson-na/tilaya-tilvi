@@ -102,7 +102,7 @@ class TildaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Tilda',
+        title: 'Tilaya',
         debugShowCheckedModeBanner: false,
         theme: tildaTheme(),
         themeMode: ThemeMode.light,
@@ -151,7 +151,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  final _hearHome = LiveStt(); // waits for "Hey Tilda" while the app is open on the home page
+  final _hearHome = LiveStt(); // waits for "Hey Tilaya" while the app is open on the home page
   bool _foreground = true, _hearBusy = false;
   Timer? _hearT;
   final _recorder = AudioRecorder();
@@ -215,7 +215,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   double? _dl; // model download progress
   String _text = '';
   int _shownSess = 0;
-  String _info = 'Say a greeting and the name first, e.g. "Namaskaram Tilda".';
+  String _info = 'Say a greeting and the name first, e.g. "Namaskaram Tilaya".';
 
   @override
   void initState() {
@@ -286,7 +286,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (Platform.isAndroid && _style.bgListen) {
-      // the screen owns the microphone while Tilda is open; the background listener takes over when it is not
+      // the screen owns the microphone while Tilaya is open; the background listener takes over when it is not
       if (state == AppLifecycleState.resumed) _native.invokeMethod('wakePause', true).catchError((_) {});
       if (state == AppLifecycleState.paused) _native.invokeMethod('wakePause', false).catchError((_) {});
     }
@@ -298,7 +298,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  /// With the app open on the home page, the phone's own speech engine waits for "Hey Tilda" and then opens Talk.
+  /// With the app open on the home page, the phone's own speech engine waits for "Hey Tilaya" and then opens Talk.
   Future<void> _startHearHome() async {
     if (!mounted || !Platform.isAndroid || !_styleLoaded || !_style.setupDone || !_style.callDone) return;
     if (CallWords.training || !_foreground || _hearBusy || _hearHome.active || ModalRoute.of(context)?.isCurrent != true) return;
@@ -332,7 +332,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  /// The background listener heard "Hey Tilda" and brought the app up: open Talk and carry on from the words.
+  /// The background listener heard "Hey Tilaya" and brought the app up: open Talk and carry on from the words.
   Future<void> _checkWake() async {
     if (CallWords.training || !Platform.isAndroid || !mounted || !_styleLoaded || !_style.setupDone) return;
     try {
@@ -736,13 +736,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (mounted) setState(() => _info = why);
   }
 
-  String _convo() => _history.map((m) => '${m['role'] == 'user' ? 'You' : 'Tilda'}: ${m['content']}').join('\n\n');
+  String _convo() => _history.map((m) => '${m['role'] == 'user' ? 'You' : 'Tilaya'}: ${m['content']}').join('\n\n');
 
   Future<void> _agentTurn() async {
     final said = _text.trim();
     final lang = _sessLang[_shownSess] ?? (_style.myLangs.isNotEmpty ? _style.myLangs.first : 'en-IN');
     _history.add({'role': 'user', 'content': said});
-    if (mounted) setState(() { _info = 'Tilda is thinking...'; _translation = _convo(); });
+    if (mounted) setState(() { _info = 'Tilaya is thinking...'; _translation = _convo(); });
     var answer = '';
     var spoke = false;
     final t0 = DateTime.now();
@@ -766,7 +766,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         final a64 = j['audio'] as String?;
         if (a64 != null && _talk) {
           if (!spoke && mounted) {
-            setState(() => _info = 'Tilda is speaking... (heard you in $heardMs ms, first words ${DateTime.now().difference(t0).inMilliseconds} ms later)');
+            setState(() => _info = 'Tilaya is speaking... (heard you in $heardMs ms, first words ${DateTime.now().difference(t0).inMilliseconds} ms later)');
           }
           spoke = true;
           chain = chain.then((_) async {
@@ -784,7 +784,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _history.add({'role': 'assistant', 'content': answer});
     if (!mounted || !_talk) return;
     if (!spoke) {
-      setState(() { _info = 'Tilda is speaking...'; _translation = _convo(); });
+      setState(() { _info = 'Tilaya is speaking...'; _translation = _convo(); });
       await _say(answer, lang);
     } else {
       setState(() => _translation = _convo());
@@ -838,7 +838,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     if (!await FlutterOverlayWindow.isPermissionGranted()) {
       await FlutterOverlayWindow.requestPermission();
-      setState(() => _info = 'Allow "Display over other apps" for Tilda, come back, and tap the button again.');
+      setState(() => _info = 'Allow "Display over other apps" for Tilaya, come back, and tap the button again.');
       return;
     }
     await FlutterOverlayWindow.showOverlay(
@@ -847,7 +847,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       alignment: OverlayAlignment.centerRight,
       enableDrag: true,
       positionGravity: PositionGravity.auto,
-      overlayTitle: 'Tilda is ready',
+      overlayTitle: 'Tilaya is ready',
       overlayContent: 'Tap the bubble to speak',
     );
     setState(() {
@@ -1105,7 +1105,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('How I call Tilda'),
+                    title: const Text('How I call Tilaya'),
                     subtitle: Text(_style.callWords.map(CallWords.label).join(', ')),
                     trailing: TextButton(
                       onPressed: () {
@@ -1127,13 +1127,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(_nativeOn ? 'Voice bubble is on' : 'Voice bubble is off'),
-                      subtitle: Text(_nativeOn ? 'A mic bubble appears when you tap a text box.' : 'Turn on "Tilda typing" in Accessibility. If it is greyed out: App info, three dots, Allow restricted settings.'),
+                      subtitle: Text(_nativeOn ? 'A mic bubble appears when you tap a text box.' : 'Turn on "Tilaya typing" in Accessibility. If it is greyed out: App info, three dots, Allow restricted settings.'),
                       trailing: TextButton(onPressed: () => _native.invokeMethod('settings'), child: Text(_nativeOn ? 'Manage' : 'Turn on')),
                     ),
                     if (_nativeOn)
                       const Padding(
                         padding: EdgeInsets.only(bottom: 8),
-                        child: Text('Tip: if the bubble stops after a long time, open phone Settings, Apps, Tilda, Battery, and choose Unrestricted. Some phones stop background apps to save battery.', style: TextStyle(color: kSub, fontSize: 14, height: 1.3)),
+                        child: Text('Tip: if the bubble stops after a long time, open phone Settings, Apps, Tilaya, Battery, and choose Unrestricted. Some phones stop background apps to save battery.', style: TextStyle(color: kSub, fontSize: 14, height: 1.3)),
                       ),
                     const Divider(),
                     SwitchListTile(
@@ -1150,7 +1150,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Keep listening in the background'),
-                        subtitle: const Text('Say "Hey Tilda" even when another app is on screen. Shows a notification and uses more battery. Off by default.'),
+                        subtitle: const Text('Say "Hey Tilaya" even when another app is on screen. Shows a notification and uses more battery. Off by default.'),
                         value: _style.bgListen,
                         onChanged: (v) async {
                           setSheet(() => _style.bgListen = v);
@@ -1191,7 +1191,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Slow internet mode'),
-                  subtitle: const Text('Sends less data and uses the phone\'s voice. Tilda also turns it on by herself when the network is slow.'),
+                  subtitle: const Text('Sends less data and uses the phone\'s voice. Tilaya also turns it on by herself when the network is slow.'),
                   value: Api.saver,
                   onChanged: (v) => setSheet(() => Api.saver = v),
                 ),
@@ -1292,7 +1292,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// One screen, no scrolling: everything a screenshot needs is visible at once.
   Widget _classicBuild(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Tilda test screen'),
+          title: const Text('Tilaya test screen'),
           actions: [IconButton(icon: const Icon(Icons.settings), onPressed: _openSettings)],
         ),
         body: SafeArea(
@@ -1348,13 +1348,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: FilledButton.icon(
                   onPressed: _toggleTalk,
                   icon: Icon(_talk ? Icons.stop : Icons.record_voice_over),
-                  label: Text(_talk ? 'Stop talking' : 'Talk to Tilda'),
+                  label: Text(_talk ? 'Stop talking' : 'Talk to Tilaya'),
                 ),
               ),
               if (!_style.firstDone)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('First time:\n1. Tap the gear and tick the languages you speak.\n2. Tap the green button and say "namaste tilda", then one sentence.\n3. Your words appear in the box.\nThe other buttons show up after your first success.'),
+                  child: Text('First time:\n1. Tap the gear and tick the languages you speak.\n2. Tap the green button and say "namaste tilaya", then one sentence.\n3. Your words appear in the box.\nThe other buttons show up after your first success.'),
                 ),
               if (_style.firstDone) ...[
               const SizedBox(height: 8),
@@ -1460,7 +1460,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       );
 
-  String _statusText() => '$_info\n\nTyping into other apps: ${_nativeOn ? 'ON' : 'OFF (settings > Accessibility > Tilda typing)'}\n\nLearned: ${_style.count} fix(es) · words: ${_style.vocab.length} · '
+  String _statusText() => '$_info\n\nTyping into other apps: ${_nativeOn ? 'ON' : 'OFF (settings > Accessibility > Tilaya typing)'}\n\nLearned: ${_style.count} fix(es) · words: ${_style.vocab.length} · '
       'voice data: ${(_style.trainedSeconds / 60).toStringAsFixed(1)}/60 min · '
       'offline model: ${_asr.ready ? 'ready' : 'not downloaded'}'
       '${_dl != null ? ' (${(_dl! * 100).round()}%)' : ''}';

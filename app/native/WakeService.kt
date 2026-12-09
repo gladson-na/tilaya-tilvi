@@ -19,8 +19,8 @@ import android.speech.SpeechRecognizer
 
 /**
  * Optional "Keep listening in the background" (off by default, switched on in Settings).
- * A foreground service with a visible notification keeps the phone's own speech engine waiting for "Hey Tilda".
- * While the Tilda screen is open the Flutter side owns the microphone, so this service pauses itself.
+ * A foreground service with a visible notification keeps the phone's own speech engine waiting for "Hey Tilaya".
+ * While the Tilaya screen is open the Flutter side owns the microphone, so this service pauses itself.
  */
 class WakeService : Service() {
     companion object {
@@ -30,7 +30,8 @@ class WakeService : Service() {
         @Volatile var pendingText: String? = null
         var onWake: (() -> Unit)? = null
 
-        private const val NAME = "(?:[td][iyeu]l+[dt]?[aeu]r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)"
+        // shortcut: must mirror callwords.dart's _name regex by hand; there's no shared source between Kotlin and Dart here.
+        private const val NAME = "(?:t[iy]l[aeiuy]{1,2}y[aeiuy]|t[iy]l+[dt]?[aeiuy]{1,2}r?|hilda|hilder|[टत]िला?या|[टत]िल्?[डद][ाेा]?)"
         private const val CALLS = "(?:hey|hi|hello|ae|ay|aye|eh|a|oye|oi|o|oh|arre|are|suno|ok|okay|हे|हेलो|ए|ऐ|ओय|ओ|अरे|सुनो|ओके)"
 
         fun called(text: String): Boolean {
@@ -52,15 +53,15 @@ class WakeService : Service() {
         val ch = "tilda_wake"
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(ch, "Tilda listening", NotificationManager.IMPORTANCE_LOW))
+                .createNotificationChannel(NotificationChannel(ch, "Tilaya listening", NotificationManager.IMPORTANCE_LOW))
         }
         val open = packageManager.getLaunchIntentForPackage(packageName)
         val pi = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this, 2, Intent(this, WakeService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch) else Notification.Builder(this)
         @Suppress("DEPRECATION")
-        val n = b.setContentTitle("Tilda is listening")
-            .setContentText("Say \"Hey Tilda\". Tap to open.")
+        val n = b.setContentTitle("Tilaya is listening")
+            .setContentText("Say \"Hey Tilaya\". Tap to open.")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(pi)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Turn off", stop)
@@ -122,7 +123,7 @@ class WakeService : Service() {
         } catch (_: Exception) { later(2000) }
     }
 
-    /** "Hey Tilda" was heard: bring Tilda to the front and let it carry on from the words. */
+    /** "Hey Tilaya" was heard: bring Tilaya to the front and let it carry on from the words. */
     private fun heard(text: String) {
         drop()
         pendingText = text

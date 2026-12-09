@@ -286,7 +286,7 @@ Uint8List slimWav(Uint8List wav) {
 }
 
 /// A microphone that records small compressed audio (Opus, about 2 KB per second, ten times smaller
-/// than plain WAV) and reports how loud it is. Small recordings are what make Tilda work on 2G.
+/// than plain WAV) and reports how loud it is. Small recordings are what make Tilaya work on 2G.
 class Mic {
   Mic({this.clean = true});
 

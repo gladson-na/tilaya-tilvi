@@ -63,7 +63,7 @@ NEARBY_RE = re.compile(
     r"पास में|नज़दीक|नजदीक|आसपास|अस्पताल|दवाई की दुकान|ਨੇੜੇ|ਹਸਪਤਾਲ|ସମୀପ|ହସ୍ପିଟାଲ|దగ్గర|ఆసుపత్రి|அருகில்|மருத்துவமனை|ಹತ್ತಿರ|ಆಸ್ಪತ್ರೆ|അടുത്ത|ആശുപത്രി|কাছে|হাসপাতাল|નજીક|હોસ્પિટલ", re.I)
 CHAT_RE = re.compile(r"\b(joke|story|poem|song|riddle|translate|thank you|thanks|hello|hi there|good (?:morning|night|evening)|what time is it|what is the time|what is the date|how are you|"
                      r"you are (?:great|good|nice|sweet|awesome|amazing|smart|funny)|who are you|what can you do|your name|bye|goodbye|i love you|i like you|sing)\b", re.I)
-# a question: so Tilda looks it up live instead of answering from memory
+# a question: so Tilaya looks it up live instead of answering from memory
 INFO_RE = re.compile(
     r"\?|\b(what|which|who|where|when|why|how|tell me|find|show me|search|look up|best|price|cost|open|timing|address|phone number|contact|"
     r"is|are|can|could|does|do|should|will|calories?|kcal|protein|carbs?|carbohydrates?|sugar|fat|healthy|safe|ingredients?|nutrition|vitamins?|"
@@ -539,7 +539,7 @@ def _is_sum(text: str) -> bool:
 
 
 def context_for(messages, lat=None, lon=None) -> dict:
-    """What Tilda should know before she answers: {"extra": text for the model, "intent": name or None}."""
+    """What Tilaya should know before she answers: {"extra": text for the model, "intent": name or None}."""
     last = ""
     for m in reversed(messages or []):
         if m.get("role") == "user":
@@ -619,9 +619,9 @@ def _email(rec: dict, why: dict | None = None) -> bool:
         return False
     try:
         r = requests.post("https://api.brevo.com/v3/smtp/email", headers={"api-key": key}, timeout=15, json={
-            "sender": {"email": os.environ.get("FEEDBACK_FROM", to), "name": "Tilda"},
+            "sender": {"email": os.environ.get("FEEDBACK_FROM", to), "name": "Tilaya"},
             "to": [{"email": to}],
-            "subject": f"Tilda {rec['kind']} ({rec['lang'] or 'language unknown'})",
+            "subject": f"Tilaya {rec['kind']} ({rec['lang'] or 'language unknown'})",
             "textContent": f"{rec['kind'].title()} received {rec['time']}\nLanguage: {rec['lang']}\n\n{rec['text']}"})
         if why is not None and r.status_code not in (200, 201):
             why["email"] = f"{r.status_code} {r.text[:160]}"
@@ -701,7 +701,7 @@ def _telegram(rec: dict, why: dict | None = None) -> bool:
         return False
     try:
         r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", timeout=15,
-                          json={"chat_id": chat, "text": f"Tilda {rec['kind']} ({rec['lang'] or '?'})\n\n{rec['text']}"})
+                          json={"chat_id": chat, "text": f"Tilaya {rec['kind']} ({rec['lang'] or '?'})\n\n{rec['text']}"})
         if why is not None and r.status_code != 200:
             head, _, rest = tok.partition(":")
             why["telegram"] = (f"{r.status_code} {r.text[:120]} | id={head[:12]} total_len={len(tok)} "

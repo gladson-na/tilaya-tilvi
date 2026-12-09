@@ -7,7 +7,7 @@ against Sarvam's docs when we have the key.
 import difflib
 import unicodedata
 
-WAKE_NAME = "tilda"  # placeholder name, kept for old callers
+WAKE_NAME = "tilaya"  # the app's name; kept here mainly for old callers
 # Any of these after the greeting counts as calling the assistant. Final name undecided.
 WAKE_NAMES = ["tilda", "tilvi", "tilaya", "tilaya tilvi", "telvi", "tilvy", "thilvi"]
 

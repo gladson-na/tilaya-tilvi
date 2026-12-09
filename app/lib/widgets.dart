@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-// Tilda's look: calm and light, one deep teal, soft mint cards, large plain text.
+// Tilaya's look: calm and light, one deep teal, soft mint cards, large plain text.
 const kBg = Color(0xFFF6FAF8); // page
 const kInk = Color(0xFF13211D); // text
 const kSub = Color(0xFF55665F); // secondary text
@@ -111,7 +111,7 @@ String orbLabel(OrbState s) {
   }
 }
 
-/// Tilda's voice shown as a few teal bars: still and low when idle, moving with your voice while listening,
+/// Tilaya's voice shown as a few teal bars: still and low when idle, moving with your voice while listening,
 /// a quick ripple while thinking, a steady pulse while she speaks. (Kept under its old name so every screen uses it.)
 class TildaOrb extends StatefulWidget {
   final OrbState state;

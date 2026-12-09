@@ -24,7 +24,7 @@ jobs:
         run: |
           docker compose up -d --build
           for i in $(seq 1 30); do curl -sf http://localhost:8000/health && break; sleep 3; done
-          curl -sf http://localhost:8000/ | grep -q "Tilda test page"
+          curl -sf http://localhost:8000/ | grep -q "Tilaya test page"
           curl -sf http://localhost:8000/status
           docker compose down
 
@@ -50,7 +50,7 @@ jobs:
       - name: Add the typing service (Kotlin) to the Android project
         working-directory: app
         run: bash native/inject.sh
-      - name: Turn on code shrinking and name scrambling (R8), keep what Tilda's services and plugins need
+      - name: Turn on code shrinking and name scrambling (R8), keep what Tilaya's services and plugins need
         working-directory: app
         run: |
           cat > android/app/proguard-rules.pro <<'PRO'

@@ -22,7 +22,7 @@ class MainActivity : FlutterActivity() {
         grabWake(intent)
     }
 
-    /** "Hey Tilda" was heard by the background service: tell the Flutter side to open Talk. */
+    /** "Hey Tilaya" was heard by the background service: tell the Flutter side to open Talk. */
     private fun grabWake(i: Intent?) {
         if (WakeService.pendingText == null) return
         try { chRef?.invokeMethod("wake", null) } catch (_: Exception) {}

@@ -241,7 +241,7 @@ def dashboard():
     ) or "<tr><td colspan=4>Nothing yet.</td></tr>"
 
     return Response(f"""<!doctype html><html><head><meta charset="utf-8">
-<title>Tilda dashboard</title>
+<title>Tilaya dashboard</title>
 <style>body{{font-family:sans-serif;margin:24px;color:#13211D}}
 .cards{{display:flex;gap:16px;margin-bottom:24px}}
 .card{{background:#E1F3EC;border-radius:12px;padding:16px 20px;min-width:140px}}
@@ -249,7 +249,7 @@ def dashboard():
 table{{border-collapse:collapse;width:100%}}
 td,th{{border-bottom:1px solid #CFE0D9;padding:8px;text-align:left;font-size:14px;vertical-align:top}}</style>
 </head><body>
-<h1>Tilda</h1>
+<h1>Tilaya</h1>
 <div class="cards">
 <div class="card"><b>{_DAY['n']}</b>requests today</div>
 <div class="card"><b>{len(today_ids)}</b>people today</div>

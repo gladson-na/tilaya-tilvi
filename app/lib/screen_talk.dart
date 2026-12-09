@@ -18,10 +18,10 @@ final _needsPlace = RegExp(
     r'weather|temperature|rain|how far|distance|far is|how long|near|nearest|closest|around here|hospital|clinic|pharmacy|restaurant|hotel|atm|petrol|पास में|नज़दीक|नजदीक|आसपास|अस्पताल|मौसम|बारिश|तापमान|दूर|दूरी|ପାଗ|ଦୂର|వాతావరణ|దూరం|வானிலை|தூரம்|ಹವಾಮಾನ|ದೂರ|കാലാവസ്ഥ|ദൂരം|আবহাওয়া|দূর|હવામાન|અંતર|ਮੌਸਮ|ਦੂਰੀ',
     caseSensitive: false);
 
-/// One open conversation: talk or type, Tilda answers out loud and in writing.
+/// One open conversation: talk or type, Tilaya answers out loud and in writing.
 class TalkScreen extends StatefulWidget {
   final PersonalStyle style;
-  final String? startWith; // "Hey Tilda, ..." was heard on the home page: carry on from it
+  final String? startWith; // "Hey Tilaya, ..." was heard on the home page: carry on from it
   const TalkScreen({super.key, required this.style, this.startWith});
 
   @override
@@ -37,7 +37,7 @@ class _TalkScreenState extends State<TalkScreen> {
   final _history = <Map<String, String>>[];
   OrbState _orb = OrbState.idle;
   double _level = 0;
-  bool _active = false; // the conversation is open: Tilda keeps listening after she answers
+  bool _active = false; // the conversation is open: Tilaya keeps listening after she answers
   bool _typing = false;
   bool _noisy = false;
   bool _finishing = false;
@@ -53,10 +53,10 @@ class _TalkScreenState extends State<TalkScreen> {
   String _fbText = '';
   bool _fbSent = false;
   bool _ttsDown = false;
-  final _wake = LiveStt(); // listens for "Hey Tilda" while the conversation is closed
+  final _wake = LiveStt(); // listens for "Hey Tilaya" while the conversation is closed
   bool _handsFree = true;
   bool _woke = false;
-  String _wakeHeard = ''; // what the phone last heard while waiting, so a failed Hey Tilda is not a mystery
+  String _wakeHeard = ''; // what the phone last heard while waiting, so a failed Hey Tilaya is not a mystery
   int _wakeFails = 0;
   bool _viaType = false; // this turn was typed, so do not switch the mic on afterwards
 
@@ -79,7 +79,7 @@ class _TalkScreenState extends State<TalkScreen> {
     return one == 'od-IN' ? 'or-IN' : one;
   }
 
-  /// With the app open and nobody talking yet, the phone's own speech engine waits for a call-word and Tilda's name.
+  /// With the app open and nobody talking yet, the phone's own speech engine waits for a call-word and Tilaya's name.
   Future<void> _startWake() async {
     if (!mounted || !_handsFree || _active || _wake.active) return;
     _woke = false;
@@ -122,7 +122,7 @@ class _TalkScreenState extends State<TalkScreen> {
     final rest = CallWords.strip(heard, widget.style);
     if (rest.trim().isNotEmpty && rest.trim() != heard.trim()) {
       _viaType = false;
-      await _ask(heard); // "Hey Tilda, what is the weather": the question came with the call
+      await _ask(heard); // "Hey Tilaya, what is the weather": the question came with the call
     } else {
       await _listen();
     }
@@ -217,7 +217,7 @@ class _TalkScreenState extends State<TalkScreen> {
     final ok = await _mic.start(_onLevel);
     if (!ok) {
       _active = false;
-      _set(() => _status = 'Please allow the microphone for Tilda.');
+      _set(() => _status = 'Please allow the microphone for Tilaya.');
       return;
     }
     _voiced = false;
@@ -421,7 +421,7 @@ class _TalkScreenState extends State<TalkScreen> {
     _set(() {
       _fbSent = ok;
       _fbKind = ok ? null : _fbKind;
-      _status = ok ? 'Sent to the Tilda team. Thank you.' : 'Could not send it just now. Please try again in a moment.';
+      _status = ok ? 'Sent to the Tilaya team. Thank you.' : 'Could not send it just now. Please try again in a moment.';
     });
   }
 
@@ -449,7 +449,7 @@ class _TalkScreenState extends State<TalkScreen> {
     final showLive = _live.isNotEmpty;
     return Scaffold(
       backgroundColor: kNavy,
-      appBar: AppBar(title: const Text('Talk to Tilda')),
+      appBar: AppBar(title: const Text('Talk to Tilaya')),
       body: SafeArea(
         child: Column(children: [
           const SizedBox(height: 4),
@@ -468,7 +468,7 @@ class _TalkScreenState extends State<TalkScreen> {
             TextButton.icon(
               onPressed: _toggleHandsFree,
               icon: Icon(_handsFree ? Icons.hearing : Icons.hearing_disabled, color: kPrimary, size: 20),
-              label: Text(_handsFree ? 'Say "Hey Tilda" or tap the mic. Tap here to turn off.' : 'Hands-free is off. Tap to turn on.',
+              label: Text(_handsFree ? 'Say "Hey Tilaya" or tap the mic. Tap here to turn off.' : 'Hands-free is off. Tap to turn on.',
                   style: const TextStyle(color: kSub, fontSize: 14)),
             ),
           if (!_active && _wakeHeard.isNotEmpty)
@@ -497,7 +497,7 @@ class _TalkScreenState extends State<TalkScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(16)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Send this ${_fbKind!} to the Tilda team?', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16)),
+                Text('Send this ${_fbKind!} to the Tilaya team?', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16)),
                 if (_fbText.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -521,7 +521,7 @@ class _TalkScreenState extends State<TalkScreen> {
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _typed(),
                     decoration: InputDecoration(
-                      hintText: 'Type to Tilda in any language',
+                      hintText: 'Type to Tilaya in any language',
                       hintStyle: const TextStyle(color: kSub),
                       filled: true,
                       fillColor: kMint,

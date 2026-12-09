@@ -7,8 +7,8 @@ import 'personal_style.dart';
 import 'widgets.dart';
 
 /// How people in India call someone: "Hey Suresh", "Ae Suresh", "Oye Suresh", "Arre Suresh".
-/// Tilda answers to any of these before her name. The person picks the ones they use, practises them,
-/// and Tilda remembers how the phone's speech engine writes that person's voice saying them.
+/// Tilaya answers to any of these before her name. The person picks the ones they use, practises them,
+/// and Tilaya remembers how the phone's speech engine writes that person's voice saying them.
 class CallWords {
   /// True while the voice setup screen is open: every wake listener stays quiet so training never opens Talk.
   static bool training = false;
@@ -25,8 +25,9 @@ class CallWords {
     'ok': 'Ok',
   };
 
-  // Speech engines write the name many ways: Tilda, Tilde, Telda, Hilda, टिल्डा, तिल्दा ...
-  static const _name = r'(?:[tdh][iyeu]l+[dtl]?[aeiuy]{1,2}r?|hilda|hilder|[टत]िल्?[डद][ाेा]?)';
+  // Speech engines write the name many ways: Tilaya, Tilaiya, Tiliya, Telaya, टिलाया, तिलाया
+  // (and still the old Tilda, Tilde, Hilda forms, so anyone already trained on those keeps working).
+  static const _name = r'(?:t[iy]l[aeiuy]{1,2}y[aeiuy]|[tdh][iyeu]l+[dtl]?[aeiuy]{1,2}r?|hilda|hilder|[टत]िला?या|[टत]िल्?[डद][ाेा]?)';
   static const _calls = r'(?:hey|hi|hello|ae|ay|aye|eh|a|oye|oi|o|oh|arre|are|suno|ok|okay|हे|हेलो|ए|ऐ|ओय|ओ|अरे|सुनो|ओके)';
 
   // Tamil, Telugu, Bengali, Odia and the other scripts write the name in their own letters: consonant + i/e sign + a few more letters.
@@ -40,10 +41,10 @@ class CallWords {
     return RegExp('^\\s*(?:\\S+\\s+)?(?:$heard(?:$_calls[\\s,.!?-]+)?$_name)(?=[\\s,.!?-]|\$)[\\s,.!?-]*', caseSensitive: false, unicode: true);
   }
 
-  /// True when the sentence starts with a call-word and Tilda's name.
+  /// True when the sentence starts with a call-word and Tilaya's name.
   static bool called(String text, PersonalStyle s) => _re(s).hasMatch(text.toLowerCase());
 
-  /// The sentence without the call, so "Ae Tilda, capture this" becomes "capture this".
+  /// The sentence without the call, so "Ae Tilaya, capture this" becomes "capture this".
   static String strip(String text, PersonalStyle s) {
     final t = text.trim();
     final m = _re(s).firstMatch(t.toLowerCase());
@@ -66,18 +67,19 @@ class CallWords {
     return prev[b.length];
   }
 
-  /// Practice is kind: the phone often writes "Hey Tilda" as "Hey Tillie", "A Dilla", "Hey Telda" and so on.
-  /// It counts when the last word is close to "Tilda", or when it is a call-word followed by one short word.
+  /// Practice is kind: the phone often writes "Hey Tilaya" as "Hey Tiliya", "A Dilaya", "Hey Telaya" and so on.
+  /// It counts when the last word is close to "Tilaya" (or the old "Tilda"), or when it is a call-word
+  /// followed by one short word.
   static bool _looksLikeCall(String h) {
     if (RegExp(_name, caseSensitive: false, unicode: true).hasMatch(h) || RegExp(_indicName, unicode: true).hasMatch(h)) return true;
     final words = h.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return false;
-    // The engine often splits the name in two ("hey till the", "Airtel da"): join the letters and look for Tilda inside.
+    // The engine often splits the name in two ("hey till the", "Airtel ya"): join the letters and look for it inside.
     final joined = h.replaceAll(RegExp(r'[^a-z]'), '');
-    for (var len = 4; len <= 6; len++) {
+    for (var len = 4; len <= 7; len++) {
       for (var i = 0; i + len <= joined.length; i++) {
         final w = joined.substring(i, i + len);
-        if (_lev(w, 'tilda') <= (len == 5 ? 2 : 1) || _lev(w, 'tilde') <= (len == 5 ? 2 : 1)) return true;
+        if (_lev(w, 'tilda') <= (len == 5 ? 2 : 1) || _lev(w, 'tilde') <= (len == 5 ? 2 : 1) || _lev(w, 'tilaya') <= (len == 6 ? 2 : 1)) return true;
       }
     }
     if (words.length >= 2 && words.length <= 4 && RegExp('^$_calls\$', caseSensitive: false, unicode: true).hasMatch(words.first)) {
@@ -85,12 +87,12 @@ class CallWords {
       if (rest.length <= 9 && RegExp(r'^[tdh][aeiuy]l').hasMatch(rest)) return true;
     }
     final last = words.last.replaceAll(RegExp(r'[^a-zऀ-ൿ]'), '');
-    if (last.length >= 3 && (_lev(last, 'tilda') <= 2 || _lev(last, 'tilde') <= 2 || _lev(last, 'dilda') <= 2)) return true;
+    if (last.length >= 3 && (_lev(last, 'tilda') <= 2 || _lev(last, 'tilde') <= 2 || _lev(last, 'dilda') <= 2 || _lev(last, 'tilaya') <= 2)) return true;
     if (words.length == 2 && RegExp('^$_calls\$', caseSensitive: false, unicode: true).hasMatch(words.first) && last.length >= 3 && last.length <= 8 && last.contains('l') && 'tdhzskjcg'.contains(last[0])) return true;
     return false;
   }
 
-  /// A practice try: remembers how the speech engine wrote it, if it looks like a call to Tilda.
+  /// A practice try: remembers how the speech engine wrote it, if it looks like a call to Tilaya.
   static bool learn(String heard, PersonalStyle s) {
     final h = heard.trim().toLowerCase().replaceAll(RegExp(r'[,.!?]+$'), '');
     if (h.isEmpty || h.split(RegExp(r'\s+')).length > 4) return false;
@@ -100,7 +102,7 @@ class CallWords {
     return true;
   }
 
-  /// The person confirmed "that was Tilda": keep exactly what the engine wrote, whatever the language or spelling.
+  /// The person confirmed "that was Tilaya": keep exactly what the engine wrote, whatever the language or spelling.
   static bool learnConfirmed(String heard, PersonalStyle s) {
     final h = heard.trim().toLowerCase().replaceAll(RegExp(r'[,.!?]+$'), '');
     if (h.isEmpty || h.split(RegExp(r'\s+')).length > 4) return false;
@@ -139,7 +141,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   bool _noteBad = false;
   Timer? _pause; // stops by itself shortly after the words stop coming
   Timer? _cap; // and never listens longer than this
-  int _misses = 0; // tries in a row that did not sound like Tilda
+  int _misses = 0; // tries in a row that did not sound like Tilaya
 
   @override
   void initState() {
@@ -295,7 +297,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     });
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    // Said back to back ("hey tilda hey tilda hey tilda"): split at each repeat of the first word and count every one.
+    // Said back to back ("hey tilaya hey tilaya hey tilaya"): split at each repeat of the first word and count every one.
     final ws = t.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final chunks = <String>[];
     if (ws.length > 4 && ws.where((w) => w.toLowerCase() == ws.first.toLowerCase()).length >= 2) {
@@ -325,7 +327,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         CallWords.progress[_active] = n;
         _noteBad = false;
         _note = n >= 3
-            ? '“${CallWords.label(_active)} Tilda” is ready.'
+            ? '“${CallWords.label(_active)} Tilaya” is ready.'
             : 'Got it. Tap the mic for try ${n + 1} of 3.';
       } else {
         _misses++;
@@ -335,7 +337,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
             ? 'I did not hear anything. Tap the mic and try again.'
             : (_misses >= 1
                 ? 'The phone wrote it differently. If that was you, tap “That was me”.'
-                : 'That did not sound like Tilda. Tap the mic and try again.');
+                : 'That did not sound like Tilaya. Tap the mic and try again.');
       }
     });
     if (good) {
@@ -358,7 +360,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       _misses = 0;
       _fail = false;
       _noteBad = false;
-      _note = n >= 3 ? '“${CallWords.label(_active)} Tilda” is ready.' : 'Got it. Tap the mic for try ${n + 1} of 3.';
+      _note = n >= 3 ? '“${CallWords.label(_active)} Tilaya” is ready.' : 'Got it. Tap the mic for try ${n + 1} of 3.';
     });
     widget.style.callTrained.add(_active);
     await _store();
@@ -392,7 +394,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(18, 2, 18, 4),
               child: Column(children: [
-                const Text('Say hello to Tilda', textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+                const Text('Say hello to Tilaya', textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
                 const SizedBox(height: 4),
                 const Text('Tap a phrase, then tap the mic and say it three times.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
                 const SizedBox(height: 14),
@@ -432,7 +434,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         button: true,
-        label: '${CallWords.label(k)} Tilda, $n of 3',
+        label: '${CallWords.label(k)} Tilaya, $n of 3',
         child: GestureDetector(
           onTap: () => _pick(k),
           child: AnimatedBuilder(
@@ -461,7 +463,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
                     Positioned.fill(child: CustomPaint(painter: _DotsPainter())),
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       if (n >= 3) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.check_circle, color: kPrimary, size: 24)),
-                      Text('${CallWords.label(k)} Tilda', style: TextStyle(color: kInk, fontSize: 21, fontWeight: on ? FontWeight.w800 : FontWeight.w700)),
+                      Text('${CallWords.label(k)} Tilaya', style: TextStyle(color: kInk, fontSize: 21, fontWeight: on ? FontWeight.w800 : FontWeight.w700)),
                     ]),
                   ]),
                 ),
@@ -500,7 +502,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
           ]),
         ),
         const SizedBox(height: 6),
-        Text(_heard.isEmpty ? 'Listening… say “${CallWords.label(_active)} Tilda”' : 'Heard: “$_heard”',
+        Text(_heard.isEmpty ? 'Listening… say “${CallWords.label(_active)} Tilaya”' : 'Heard: “$_heard”',
             textAlign: TextAlign.center, style: const TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
       ]);
     } else if (_note.isNotEmpty) {

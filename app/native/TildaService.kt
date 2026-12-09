@@ -62,7 +62,7 @@ class TildaService : AccessibilityService() {
     private fun tapped() {
         val cb = onTap
         if (cb == null) {
-            // the app screen is gone: the bubble listens by itself and types into the box, Tilda never opens
+            // the app screen is gone: the bubble listens by itself and types into the box, Tilaya never opens
             nativeToggle()
             return
         }
@@ -177,7 +177,7 @@ class TildaService : AccessibilityService() {
         private var doneAt = 0L
         private var lastMode = ""
         private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        /** The Tilda mark, white on clear, drawn in place of a microphone. */
+        /** The Tilaya mark, white on clear, drawn in place of a microphone. */
         private val logo: Bitmap? by lazy {
             try {
                 val raw = Base64.decode(LOGO_B64, Base64.DEFAULT)

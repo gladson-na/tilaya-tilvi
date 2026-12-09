@@ -1,4 +1,4 @@
-# Start Tilda with one command:  docker compose up
+# Start Tilaya with one command:  docker compose up
 # Then open http://localhost:8000
 # It starts with no keys: the page shows a "key not set" note until you add one in .env
 services:

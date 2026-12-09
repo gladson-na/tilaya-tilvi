@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Everything Tilda makes for you stays on this phone: notes (with their copies and summary) and Capture photos.
+/// Everything Tilaya makes for you stays on this phone: notes (with their copies and summary) and Capture photos.
 /// One small file for the list, one folder for the pictures. Nothing here is sent anywhere.
 class SavedItem {
   final String id; // time in milliseconds, also the sort order

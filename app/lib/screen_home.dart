@@ -137,7 +137,7 @@ class _UpdateBannerState extends State<_UpdateBanner> {
               const Icon(Icons.system_update, color: kPrimary, size: 22),
               const SizedBox(width: 10),
               const Expanded(
-                child: Text('A new version of Tilda is ready. Tap to update.',
+                child: Text('A new version of Tilaya is ready. Tap to update.',
                     style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 14)),
               ),
               IconButton(
@@ -155,7 +155,7 @@ class _UpdateBannerState extends State<_UpdateBanner> {
   }
 }
 
-/// Home: one clear way to start talking, then the other things Tilda does.
+/// Home: one clear way to start talking, then the other things Tilaya does.
 class HomeScreen extends StatelessWidget {
   final VoidCallback onTalk, onCapture, onNotes, onTranslate, onSettings;
   const HomeScreen({super.key, required this.onTalk, required this.onCapture, required this.onNotes, required this.onTranslate, required this.onSettings});
@@ -201,7 +201,7 @@ class HomeScreen extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                const Text('Tilda', style: TextStyle(color: kInk, fontSize: 30, fontWeight: FontWeight.w800)),
+                const Text('Tilaya', style: TextStyle(color: kInk, fontSize: 30, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 IconButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())),
@@ -218,12 +218,12 @@ class HomeScreen extends StatelessWidget {
                 child: Column(children: [
                   const TildaOrb(state: OrbState.idle, size: 96),
                   const SizedBox(height: 8),
-                  const Text('Talk to Tilda', style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w800)),
+                  const Text('Talk to Tilaya', style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w800)),
                   const Text('Ask a question. Say it naturally.', style: TextStyle(color: kSub, fontSize: 15)),
                   const SizedBox(height: 10),
                   Semantics(
                     button: true,
-                    label: 'Start talking to Tilda',
+                    label: 'Start talking to Tilaya',
                     child: SizedBox(
                       width: double.infinity,
                       height: 52,

@@ -12,7 +12,7 @@ sed "s/PKG_NAME/$PKG/" native/WakeService.kt > "$DIR/WakeService.kt"
 cp native/tilda_accessibility.xml android/app/src/main/res/xml/
 cp native/tilda_strings.xml android/app/src/main/res/values/
 M=android/app/src/main/AndroidManifest.xml
-SVC="<service android:name=\"$PKG.TildaService\" android:exported=\"true\" android:label=\"Tilda typing\" android:permission=\"android.permission.BIND_ACCESSIBILITY_SERVICE\"><intent-filter><action android:name=\"android.accessibilityservice.AccessibilityService\"/></intent-filter><meta-data android:name=\"android.accessibilityservice\" android:resource=\"@xml/tilda_accessibility\"/></service>"
+SVC="<service android:name=\"$PKG.TildaService\" android:exported=\"true\" android:label=\"Tilaya typing\" android:permission=\"android.permission.BIND_ACCESSIBILITY_SERVICE\"><intent-filter><action android:name=\"android.accessibilityservice.AccessibilityService\"/></intent-filter><meta-data android:name=\"android.accessibilityservice\" android:resource=\"@xml/tilda_accessibility\"/></service>"
 NS="<service android:name=\"$PKG.NotesService\" android:exported=\"false\" android:foregroundServiceType=\"microphone|mediaProjection\"/>"
 WS="<service android:name=\"$PKG.WakeService\" android:exported=\"false\" android:foregroundServiceType=\"microphone\"/>"
 sed -i "s#</application>#$SVC$NS$WS</application>#" "$M"
@@ -42,6 +42,6 @@ for n in ic_launcher ic_launcher_round; do
 </adaptive-icon>
 XML
 done
-sed -i '0,/android:label="[^"]*"/s##android:label="Tilda"#' "$M"
+sed -i '0,/android:label="[^"]*"/s##android:label="Tilaya"#' "$M"
 sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"#' "$M"
-grep -c 'android:label="Tilda"' "$M"
+grep -c 'android:label="Tilaya"' "$M"

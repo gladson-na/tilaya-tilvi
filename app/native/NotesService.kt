@@ -84,12 +84,12 @@ class NotesService : Service() {
         val ch = "tilda_notes"
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(ch, "Tilda notes", NotificationManager.IMPORTANCE_LOW))
+                .createNotificationChannel(NotificationChannel(ch, "Tilaya notes", NotificationManager.IMPORTANCE_LOW))
         }
         val open = packageManager.getLaunchIntentForPackage(packageName)
         val pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch) else Notification.Builder(this)
-        val n = b.setContentTitle("Tilda notes running")
+        val n = b.setContentTitle("Tilaya notes running")
             .setContentText("Tap to go back to your notes")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(pi)
