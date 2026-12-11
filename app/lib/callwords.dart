@@ -403,7 +403,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               SizedBox(
                 width: 64,
                 child: widget.onBack != null
-                    ? IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')
+                    ? TapScale(child: IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back'))
                     : const SizedBox(height: 48),
               ),
               const Expanded(
@@ -411,7 +411,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               ),
               SizedBox(
                 width: 64,
-                child: TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w600))),
+                child: TapScale(child: TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w600)))),
               ),
             ]),
           ),
@@ -439,7 +439,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: FilledButton(onPressed: _ready ? _finish : null, child: const Text('Done', style: TextStyle(fontSize: 20))),
+                child: TapScale(child: FilledButton(onPressed: _ready ? _finish : null, child: const Text('Done', style: TextStyle(fontSize: 20)))),
               ),
               if (!_ready)
                 const Padding(
@@ -462,7 +462,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       child: Semantics(
         button: true,
         label: '${CallWords.label(k)} Tilaya, $n of 3',
-        child: GestureDetector(
+        child: TapScale(child: GestureDetector(
           onTap: () => _pick(k),
           child: AnimatedBuilder(
             animation: _blink,
@@ -497,7 +497,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               );
             },
           ),
-        ),
+        )),
       ),
     );
   }
@@ -539,7 +539,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         Text(_note, textAlign: TextAlign.center, style: TextStyle(color: _noteBad ? _red : kPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
         if (_heard.isNotEmpty && _noteBad) Text('Phone heard: “$_heard”', textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 15)),
         if (_misses >= 1 && _heard.trim().isNotEmpty)
-          TextButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+          TapScale(child: TextButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
       ]);
     } else {
       top = const Text('Pick a phrase, then tap the mic.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 17));
@@ -553,7 +553,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
       Semantics(
         button: true,
         label: _listening ? 'Stop and check' : 'Start speaking',
-        child: GestureDetector(
+        child: TapScale(child: GestureDetector(
           onTap: _mic,
           child: Container(
             width: 84,
@@ -563,7 +563,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
                 ? const Padding(padding: EdgeInsets.all(26), child: CircularProgressIndicator(strokeWidth: 4, color: Colors.white))
                 : Icon(_listening ? Icons.stop_rounded : Icons.mic, color: Colors.white, size: 42),
           ),
-        ),
+        )),
       ),
       const SizedBox(height: 6),
       Text(label, style: const TextStyle(color: kInk, fontSize: 16)),
@@ -573,13 +573,13 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   /// Hear the active phrase said aloud before repeating it.
   Widget _listenButton() {
     if (_active.isEmpty) return const SizedBox.shrink();
-    return TextButton.icon(
+    return TapScale(child: TextButton.icon(
       onPressed: (_playing || _listening || _proc) ? null : _listen,
       icon: _playing
           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: kPrimary))
           : const Icon(Icons.volume_up, color: kPrimary),
       label: Text('Hear “${CallWords.label(_active)} Tilaya”', style: const TextStyle(color: kPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
-    );
+    ));
   }
 }
 

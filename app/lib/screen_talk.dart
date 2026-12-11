@@ -477,12 +477,12 @@ class _TalkScreenState extends State<TalkScreen> {
             ),
           ),
           if (!_active)
-            TextButton.icon(
+            TapScale(child: TextButton.icon(
               onPressed: _toggleHandsFree,
               icon: Icon(_handsFree ? Icons.hearing : Icons.hearing_disabled, color: kPrimary, size: 20),
               label: Text(_handsFree ? 'Say "Hey Tilaya" or tap the mic. Tap here to turn off.' : 'Hands-free is off. Tap to turn on.',
                   style: const TextStyle(color: kSub, fontSize: 14)),
-            ),
+            )),
           if (!_active && _wakeHeard.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
@@ -516,8 +516,8 @@ class _TalkScreenState extends State<TalkScreen> {
                     child: Text(_fbText, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kSub)),
                   ),
                 Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  TextButton(onPressed: () => _set(() => _fbKind = null), child: const Text('Not now')),
-                  FilledButton(onPressed: _sendFeedback, child: const Text('Send')),
+                  TapScale(child: TextButton(onPressed: () => _set(() => _fbKind = null), child: const Text('Not now'))),
+                  TapScale(child: FilledButton(onPressed: _sendFeedback, child: const Text('Send'))),
                 ]),
               ]),
             ),
@@ -541,7 +541,7 @@ class _TalkScreenState extends State<TalkScreen> {
                     ),
                   ),
                 ),
-                IconButton(onPressed: _typed, tooltip: 'Send', icon: const Icon(Icons.send, color: kPrimary)),
+                TapScale(child: IconButton(onPressed: _typed, tooltip: 'Send', icon: const Icon(Icons.send, color: kPrimary))),
               ]),
             ),
           Padding(
@@ -552,7 +552,7 @@ class _TalkScreenState extends State<TalkScreen> {
                 child: Semantics(
                   button: true,
                   label: _typing ? 'Hide the keyboard' : 'Type instead',
-                  child: InkWell(
+                  child: TapScale(child: InkWell(
                     onTap: () => _set(() => _typing = !_typing),
                     borderRadius: BorderRadius.circular(16),
                     child: Padding(
@@ -568,14 +568,14 @@ class _TalkScreenState extends State<TalkScreen> {
                         const ExcludeSemantics(child: Text('Type', style: TextStyle(color: kSub, fontSize: 14))),
                       ]),
                     ),
-                  ),
+                  )),
                 ),
               ),
               Column(children: [
                 Semantics(
                   button: true,
                   label: _active ? 'Finish speaking' : 'Start talking',
-                  child: GestureDetector(
+                  child: TapScale(child: GestureDetector(
                     onTap: _toggle,
                     child: Container(
                       width: 84,
@@ -583,7 +583,7 @@ class _TalkScreenState extends State<TalkScreen> {
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: kPrimary),
                       child: Icon(_active ? Icons.stop_rounded : Icons.mic, color: Colors.white, size: 40),
                     ),
-                  ),
+                  )),
                 ),
                 const SizedBox(height: 6),
                 ExcludeSemantics(child: Text(_active ? 'Finish speaking' : 'Start talking', style: const TextStyle(color: kInk, fontSize: 15))),

@@ -251,11 +251,11 @@ class _TranslateScreenState extends State<TranslateScreen> {
             SizedBox(
               height: 52,
               child: Row(children: [
-                IconButton(
+                TapScale(child: IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
                   icon: const Icon(Icons.arrow_back, color: kInk, size: 26),
                   tooltip: 'Back',
-                ),
+                )),
                 Expanded(
                   child: Center(
                     child: _busy
@@ -272,7 +272,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
                   child: Material(
                     color: _buds ? kPrimary : kMint,
                     shape: const StadiumBorder(),
-                    child: InkWell(
+                    child: TapScale(child: InkWell(
                       customBorder: const StadiumBorder(),
                       onTap: () => _set(() {
                         _buds = !_buds;
@@ -282,7 +282,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         child: Tooltip(message: 'Earphones', child: Icon(Icons.headphones, size: 24, color: _buds ? Colors.white : kPrimary)),
                       ),
-                    ),
+                    )),
                   ),
                 ),
               ]),

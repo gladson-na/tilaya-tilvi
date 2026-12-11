@@ -536,7 +536,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                       child: Material(
                         color: i == _sel ? kMint : Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: i == _sel ? kPrimary : kLine)),
-                        child: InkWell(
+                        child: TapScale(child: InkWell(
                           borderRadius: BorderRadius.circular(14),
                           onTap: () => _sayParts([_paras[i]], mark: i),
                           child: Padding(
@@ -547,7 +547,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                               Expanded(child: Text(_paras[i], style: const TextStyle(color: kInk, fontSize: 19, height: 1.35))),
                             ]),
                           ),
-                        ),
+                        )),
                       ),
                     ),
                   ),
@@ -578,8 +578,8 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
       appBar: AppBar(
         title: const Text('Capture'),
         actions: [
-          if (!showing && _cam != null) IconButton(icon: Icon(_flash ? Icons.flash_on : Icons.flash_off), tooltip: 'Light', onPressed: _toggleFlash),
-          IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen()))),
+          if (!showing && _cam != null) TapScale(child: IconButton(icon: Icon(_flash ? Icons.flash_on : Icons.flash_off), tooltip: 'Light', onPressed: _toggleFlash)),
+          TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())))),
         ],
       ),
       body: SafeArea(
@@ -593,12 +593,12 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
             child: showing
                 ? Row(children: [
                     Expanded(
-                      child: FilledButton.icon(
+                      child: TapScale(child: FilledButton.icon(
                         onPressed: _busy ? null : _again,
                         icon: const Icon(Icons.photo_camera, size: 28),
                         label: const Text('New photo', style: TextStyle(fontSize: 20)),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
-                      ),
+                      )),
                     ),
                     if (_text.isNotEmpty) ...[
                       const SizedBox(width: 12),
@@ -620,7 +620,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                 : Semantics(
                     button: true,
                     label: 'Take a photo',
-                    child: GestureDetector(
+                    child: TapScale(child: GestureDetector(
                       onTap: _shoot,
                       child: Container(
                         width: 80,
@@ -629,7 +629,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                         padding: const EdgeInsets.all(6),
                         child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: kPrimary)),
                       ),
-                    ),
+                    )),
                   ),
           ),
         ]),

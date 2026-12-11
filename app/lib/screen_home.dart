@@ -47,13 +47,13 @@ class _SetupScreenState extends State<SetupScreen> {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (widget.onBack != null)
-                IconButton(
+                TapScale(child: IconButton(
                   onPressed: widget.onBack,
                   icon: const Icon(Icons.arrow_back, color: kInk, size: 28),
                   tooltip: 'Back',
                   padding: EdgeInsets.zero,
                   alignment: Alignment.centerLeft,
-                )
+                ))
               else
                 const SizedBox(height: 4),
               const Text('Speak your language', style: TextStyle(color: kInk, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
@@ -87,10 +87,10 @@ class _SetupScreenState extends State<SetupScreen> {
               SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: FilledButton(
+                child: TapScale(child: FilledButton(
                   onPressed: _picked.isEmpty ? null : _go,
                   child: Text(_picked.isEmpty ? 'Pick at least one language' : 'Continue', style: const TextStyle(fontSize: 18)),
-                ),
+                )),
               ),
             ]),
           ),
@@ -128,7 +128,7 @@ class _UpdateBannerState extends State<_UpdateBanner> {
       child: Material(
         color: kMint,
         borderRadius: BorderRadius.circular(14),
-        child: InkWell(
+        child: TapScale(child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () => launchUrl(Uri.parse(_url!), mode: LaunchMode.externalApplication),
           child: Padding(
@@ -140,16 +140,16 @@ class _UpdateBannerState extends State<_UpdateBanner> {
                 child: Text('A new version of Tilaya is ready. Tap to update.',
                     style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 14)),
               ),
-              IconButton(
+              TapScale(child: IconButton(
                 onPressed: () => setState(() => _dismissed = true),
                 icon: const Icon(Icons.close, color: kSub, size: 18),
                 tooltip: 'Dismiss',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
-              ),
+              )),
             ]),
           ),
-        ),
+        )),
       ),
     );
   }
@@ -168,7 +168,7 @@ class HomeScreen extends StatelessWidget {
           child: Material(
             color: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
-            child: InkWell(
+            child: TapScale(child: InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: f,
               child: Padding(
@@ -187,7 +187,7 @@ class HomeScreen extends StatelessWidget {
                   const Icon(Icons.chevron_right, color: kSub),
                 ]),
               ),
-            ),
+            )),
           ),
         ),
       );
@@ -203,11 +203,11 @@ class HomeScreen extends StatelessWidget {
               Row(children: [
                 const Text('Tilaya', style: TextStyle(color: kInk, fontSize: 30, fontWeight: FontWeight.w800)),
                 const Spacer(),
-                IconButton(
+                TapScale(child: IconButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())),
                     icon: const Icon(Icons.bookmark_border, color: kInk, size: 28),
-                    tooltip: 'Saved'),
-                IconButton(onPressed: onSettings, icon: const Icon(Icons.settings_outlined, color: kInk, size: 28), tooltip: 'Settings'),
+                    tooltip: 'Saved')),
+                SettingsGear(onPressed: onSettings, icon: Icons.settings_outlined, color: kInk, size: 28, tooltip: 'Settings'),
               ]),
               const SizedBox(height: 4),
               const _UpdateBanner(),
@@ -227,7 +227,7 @@ class HomeScreen extends StatelessWidget {
                     child: SizedBox(
                       width: double.infinity,
                       height: 52,
-                      child: FilledButton.icon(onPressed: onTalk, icon: const Icon(Icons.mic, size: 26), label: const Text('Start talking')),
+                      child: TapScale(child: FilledButton.icon(onPressed: onTalk, icon: const Icon(Icons.mic, size: 26), label: const Text('Start talking'))),
                     ),
                   ),
                 ]),

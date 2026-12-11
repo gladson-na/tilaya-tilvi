@@ -56,7 +56,7 @@ class _SavedScreenState extends State<SavedScreen> {
                     return Material(
                       color: kMint,
                       borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
+                      child: TapScale(child: InkWell(
                         borderRadius: BorderRadius.circular(18),
                         onTap: () async {
                           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SavedDetail(item: it)));
@@ -77,7 +77,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             ),
                           ]),
                         ),
-                      ),
+                      )),
                     );
                   },
                 ),
@@ -118,12 +118,12 @@ class _SavedDetailState extends State<SavedDetail> {
       appBar: AppBar(
         title: Text(widget.item.kind == 'photo' ? 'Photo' : 'Notes'),
         actions: [
-          IconButton(
+          TapScale(child: IconButton(
             icon: const Icon(Icons.copy),
             tooltip: 'Copy',
             onPressed: () => Clipboard.setData(ClipboardData(text: text)),
-          ),
-          IconButton(
+          )),
+          TapScale(child: IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: 'Delete',
             onPressed: () async {
@@ -133,8 +133,8 @@ class _SavedDetailState extends State<SavedDetail> {
                   title: const Text('Delete this?'),
                   content: const Text('It will be removed from this phone.'),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
-                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                    TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep'))),
+                    TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete'))),
                   ],
                 ),
               );
@@ -143,7 +143,7 @@ class _SavedDetailState extends State<SavedDetail> {
                 if (context.mounted) Navigator.pop(context);
               }
             },
-          ),
+          )),
         ],
       ),
       body: SafeArea(

@@ -1081,7 +1081,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back'),
+                TapScale(child: IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')),
                 const Text('Settings', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800)),
               ]),
               section('YOU'),
@@ -1092,7 +1092,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     contentPadding: EdgeInsets.zero,
                     title: const Text('My languages'),
                     subtitle: Text(_style.myLangs.map((c) => _targets[c] ?? c).join(', ')),
-                    trailing: TextButton(
+                    trailing: TapScale(child: TextButton(
                       onPressed: () {
                         Navigator.pop(ctx);
                         _fromSettings = true;
@@ -1100,14 +1100,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         setState(() {});
                       },
                       child: const Text('Change'),
-                    ),
+                    )),
                   ),
                   const Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('How I call Tilaya'),
                     subtitle: Text(_style.callWords.map(CallWords.label).join(', ')),
-                    trailing: TextButton(
+                    trailing: TapScale(child: TextButton(
                       onPressed: () {
                         Navigator.pop(ctx);
                         _fromSettings = true;
@@ -1115,7 +1115,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         setState(() {});
                       },
                       child: const Text('Change'),
-                    ),
+                    )),
                   ),
                 ]),
               ),
@@ -1128,7 +1128,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       contentPadding: EdgeInsets.zero,
                       title: Text(_nativeOn ? 'Voice bubble is on' : 'Voice bubble is off'),
                       subtitle: Text(_nativeOn ? 'A mic bubble appears when you tap a text box.' : 'Turn on "Tilaya typing" in Accessibility. If it is greyed out: App info, three dots, Allow restricted settings.'),
-                      trailing: TextButton(onPressed: () => _native.invokeMethod('settings'), child: Text(_nativeOn ? 'Manage' : 'Turn on')),
+                      trailing: TapScale(child: TextButton(onPressed: () => _native.invokeMethod('settings'), child: Text(_nativeOn ? 'Manage' : 'Turn on'))),
                     ),
                     if (_nativeOn)
                       const Padding(
@@ -1226,7 +1226,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const Divider(),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton(
+                    child: TapScale(child: TextButton(
                       onPressed: () async {
                         await _style.forget();
                         setState(() {
@@ -1236,7 +1236,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         if (ctx.mounted) Navigator.pop(ctx);
                       },
                       child: const Text('Forget everything learned about me'),
-                    ),
+                    )),
                   ),
                 ]),
               ),
@@ -1261,22 +1261,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       if (!_asr.ready)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: OutlinedButton(
+                          child: TapScale(child: OutlinedButton(
                             onPressed: _dl == null ? _downloadModel : null,
                             child: Text(_dl == null ? 'Download offline model (about 150 MB, once)' : 'Downloading ${(_dl! * 100).round()}%'),
-                          ),
+                          )),
                         ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Test screen'),
                         subtitle: const Text('The first version, for checking things.'),
-                        trailing: TextButton(
+                        trailing: TapScale(child: TextButton(
                           onPressed: () {
                             Navigator.pop(ctx);
                             _openClassic();
                           },
                           child: const Text('Open'),
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -1293,7 +1293,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _classicBuild(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: const Text('Tilaya test screen'),
-          actions: [IconButton(icon: const Icon(Icons.settings), onPressed: _openSettings)],
+          actions: [SettingsGear(onPressed: _openSettings)],
         ),
         body: SafeArea(
           child: Padding(
@@ -1345,11 +1345,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: FilledButton.icon(
+                child: TapScale(child: FilledButton.icon(
                   onPressed: _toggleTalk,
                   icon: Icon(_talk ? Icons.stop : Icons.record_voice_over),
                   label: Text(_talk ? 'Stop talking' : 'Talk to Tilaya'),
-                ),
+                )),
               ),
               if (!_style.firstDone)
                 const Padding(
@@ -1360,7 +1360,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
-                  child: FilledButton.tonal(
+                  child: TapScale(child: FilledButton.tonal(
                     onPressed: () async {
                       final n = await _style.learn(_text, _textCtl.text);
                       if (_style.keepAudio) {
@@ -1382,15 +1382,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       });
                     },
                     child: const Text('Save my correction'),
-                  ),
+                  )),
                 ),
                 if (Platform.isAndroid) ...[
                   const SizedBox(width: 8),
                   Expanded(
-                    child: FilledButton.tonal(
+                    child: TapScale(child: FilledButton.tonal(
                       onPressed: _toggleBubble,
                       child: Text(_bubbleOn ? 'Hide bubble' : 'Show bubble'),
-                    ),
+                    )),
                   ),
                 ],
               ]),
@@ -1421,8 +1421,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ]),
               Row(children: [
                 const Spacer(),
-                FilledButton(onPressed: _translating ? null : _translate, child: Text(_translating ? '...' : 'Translate')),
-                IconButton(icon: const Icon(Icons.volume_up), onPressed: _speak),
+                TapScale(child: FilledButton(onPressed: _translating ? null : _translate, child: Text(_translating ? '...' : 'Translate'))),
+                TapScale(child: IconButton(icon: const Icon(Icons.volume_up), onPressed: _speak)),
               ]),
               Expanded(
                 flex: 2,
@@ -1436,7 +1436,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               Row(children: [
                 const Text('Status'),
                 const Spacer(),
-                TextButton.icon(
+                TapScale(child: TextButton.icon(
                   icon: const Icon(Icons.copy, size: 18),
                   label: const Text('Copy all'),
                   onPressed: () async {
@@ -1445,7 +1445,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in the chat.')));
                     }
                   },
-                ),
+                )),
               ]),
               Expanded(
                 flex: 3,

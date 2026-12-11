@@ -60,6 +60,64 @@ ThemeData tildaTheme() {
 }
 
 /// A soft mint card. Every list row and panel in the app uses this, so the screens feel like one thing.
+// Pressed buttons shrink a few pixels and spring back when released.
+class TapScale extends StatefulWidget {
+  const TapScale({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<TapScale> createState() => _TapScaleState();
+}
+
+class _TapScaleState extends State<TapScale> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => setState(() => _down = true),
+        onPointerUp: (_) => setState(() => _down = false),
+        onPointerCancel: (_) => setState(() => _down = false),
+        child: AnimatedScale(
+          scale: _down ? 0.94 : 1.0,
+          duration: const Duration(milliseconds: 90),
+          child: widget.child,
+        ),
+      );
+}
+
+// A settings gear that turns a quarter circle (90°) on each tap, and back on the next.
+class SettingsGear extends StatefulWidget {
+  const SettingsGear({super.key, required this.onPressed, this.icon = Icons.settings, this.color, this.size, this.tooltip});
+  final VoidCallback onPressed;
+  final IconData icon;
+  final Color? color;
+  final double? size;
+  final String? tooltip;
+
+  @override
+  State<SettingsGear> createState() => _SettingsGearState();
+}
+
+class _SettingsGearState extends State<SettingsGear> {
+  double _turns = 0;
+
+  @override
+  Widget build(BuildContext context) => TapScale(
+        child: IconButton(
+          tooltip: widget.tooltip,
+          onPressed: () {
+            setState(() => _turns = _turns == 0 ? 0.25 : 0);
+            widget.onPressed();
+          },
+          icon: AnimatedRotation(
+            turns: _turns,
+            duration: const Duration(milliseconds: 250),
+            child: Icon(widget.icon, color: widget.color, size: widget.size),
+          ),
+        ),
+      );
+}
+
 class TildaCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
@@ -71,7 +129,7 @@ class TildaCard extends StatelessWidget {
   Widget build(BuildContext context) => Material(
         color: color,
         borderRadius: BorderRadius.circular(20),
-        child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: Padding(padding: padding, child: child)),
+        child: TapScale(child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: Padding(padding: padding, child: child))),
       );
 }
 

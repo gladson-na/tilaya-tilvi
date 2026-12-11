@@ -431,8 +431,8 @@ class _NotesScreenState extends State<NotesScreen> {
           'If this is a call, say that out loud now so everyone on the line has heard it.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Start recording')),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel'))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Start recording'))),
         ],
       ),
     );
@@ -446,8 +446,8 @@ class _NotesScreenState extends State<NotesScreen> {
         title: const Text('Delete this recording?'),
         content: const Text('Nothing will be kept.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep recording')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep recording'))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete'))),
         ],
       ),
     );
@@ -507,7 +507,7 @@ class _NotesScreenState extends State<NotesScreen> {
     if (!tabs.any((t) => t.$1 == _tab)) _tab = 0;
     return Scaffold(
       backgroundColor: kNavy,
-      appBar: AppBar(title: const Text('Notes'), actions: [IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())))]),
+      appBar: AppBar(title: const Text('Notes'), actions: [TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen()))))]),
       body: GlowFrame(
         on: _on,
         quiet: _quiet,
@@ -567,52 +567,52 @@ class _NotesScreenState extends State<NotesScreen> {
               Text(_status, textAlign: TextAlign.center, style: TextStyle(color: _quiet ? const Color(0xFF9A5B00) : kSub, fontSize: 15)),
               const SizedBox(height: 8),
               if (!_on && !_summarising && _spoken.trim().length >= 20 && _summary.isEmpty)
-                TextButton.icon(onPressed: _makeSummary, icon: const Icon(Icons.auto_awesome), label: const Text('Make summary')),
+                TapScale(child: TextButton.icon(onPressed: _makeSummary, icon: const Icon(Icons.auto_awesome), label: const Text('Make summary'))),
               if (_on)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: TapScale(child: OutlinedButton.icon(
                         onPressed: () => _setPaused(!_paused),
                         icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
                         label: Text(_paused ? 'Resume' : 'Pause', style: const TextStyle(fontSize: 17)),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      ),
+                      )),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: TapScale(child: OutlinedButton.icon(
                         onPressed: _confirmCancel,
                         icon: const Icon(Icons.close),
                         label: const Text('Cancel', style: TextStyle(fontSize: 17)),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: const Color(0xFFB3261E)),
-                      ),
+                      )),
                     ),
                   ]),
                 ),
               if (_on)
-                OutlinedButton.icon(
+                TapScale(child: OutlinedButton.icon(
                   onPressed: _toBackground,
                   icon: const Icon(Icons.ondemand_video),
                   label: const Text('Go watch my video (notes keep running)'),
-                ),
+                )),
               const SizedBox(height: 8),
               Row(children: [
                 if (_summary.isNotEmpty || _spoken.isNotEmpty)
-                  IconButton(
+                  TapScale(child: IconButton(
                     onPressed: () => Clipboard.setData(ClipboardData(text: _shown)),
                     icon: const Icon(Icons.copy, color: kPrimary),
                     tooltip: 'Copy',
-                  ),
+                  )),
                 Expanded(
                   child: SizedBox(
                     height: 56,
-                    child: FilledButton(
+                    child: TapScale(child: FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: _on ? const Color(0xFFB3261E) : kPrimary, foregroundColor: Colors.white),
                       onPressed: _summarising ? null : (_on ? _stop : _start),
                       child: Text(_on ? 'Stop and make notes' : (_spoken.isEmpty ? 'Start notes' : 'Start again'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                    ),
+                    )),
                   ),
                 ),
               ]),
