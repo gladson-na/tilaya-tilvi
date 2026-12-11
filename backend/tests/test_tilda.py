@@ -1191,3 +1191,13 @@ def _clear_translation_cache():
     from tilda import translate as _t
     _t._CACHE.clear()
     yield
+
+
+def test_revoked_device_is_refused_and_others_are_not(monkeypatch):
+    import tilda.server as srv
+    monkeypatch.setattr(srv, "_REVOKED", {"ended-device"})
+    c = srv.app.test_client()
+    r = c.get("/status", headers={"X-Tilda-Device": "ended-device"})
+    assert r.status_code == 403
+    assert "license has ended" in r.get_json()["error"]
+    assert c.get("/status", headers={"X-Tilda-Device": "good-device"}).status_code == 200

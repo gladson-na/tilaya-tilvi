@@ -67,6 +67,9 @@ _USAGE_LOG = os.environ.get("TILDA_USAGE_LOG", "/tmp/tilda_usage.jsonl")
 # (Google Play Billing webhook once that's set up in Play Console; can't be wired from code alone).
 _PRO_FILE = os.environ.get("TILDA_PRO_LOG", "/tmp/tilda_pro.jsonl")
 _PRO: set[str] = set()  # shortcut: resets on restart, reloaded from _PRO_FILE below (itself on /tmp, so also lost on a Render redeploy until this moves to a real database)
+# Licences ended by the owner: comma-separated device ids in TILDA_REVOKED_DEVICES. Those installs get a
+# plain message on every request. Shortcut: changes need a restart; move to a database when there are many.
+_REVOKED = {d.strip() for d in os.environ.get("TILDA_REVOKED_DEVICES", "").split(",") if d.strip()}
 _USER_DAY: dict[str, dict] = {}  # device/user id -> {"day", "n"}, for the free-tier cap; shortcut: resets on restart, same as _DAY above
 # Routes that don't use paid speech/AI credits, so they're not capped by the free-tier limit.
 _UNCAPPED_ROUTES = {"/feedback", "/relabel"}
@@ -129,6 +132,9 @@ def _guard():
     ip = _ip()
     if ip in _BANNED:
         return jsonify(error="forbidden"), 403
+    device = request.headers.get("X-Tilda-Device", "")[:64]
+    if device and device in _REVOKED:
+        return jsonify(error="This copy's license has ended. Contact the owner to renew."), 403
     if request.method != "POST":
         return None
     want = os.environ.get("TILDA_APP_KEY")
@@ -150,7 +156,6 @@ def _guard():
     if _DAY["day"] != day:
         _DAY.update(day=day, n=0)
     _DAY["n"] += 1
-    device = request.headers.get("X-Tilda-Device", "")[:64]
     _log_usage(device)
     if _DAY["n"] > int(os.environ.get("TILDA_DAILY_CAP", "3000")):
         return jsonify(error="daily limit reached"), 429
@@ -256,6 +261,8 @@ td,th{{border-bottom:1px solid #CFE0D9;padding:8px;text-align:left;font-size:14p
 <div class="card"><b>{len(week_ids)}</b>people this week</div>
 <div class="card"><b>{len(_PRO)}</b>paid subscribers</div>
 </div>
+<h2>Devices today (copy an id into TILDA_REVOKED_DEVICES to end its licence)</h2>
+<p style="font-size:14px">{_html.escape(', '.join(sorted(today_ids))) or 'None yet.'}</p>
 <h2>Complaints &amp; suggestions</h2>
 <table><tr><th>When</th><th>Kind</th><th>Language</th><th>Text</th></tr>{rows}</table>
 </body></html>""", mimetype="text/html")
