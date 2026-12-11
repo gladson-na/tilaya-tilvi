@@ -143,6 +143,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # The Flutter setup script needs unzip, which this runner image no longer ships.
+      - run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with: { channel: stable }
       - run: flutter create --platforms=windows .
