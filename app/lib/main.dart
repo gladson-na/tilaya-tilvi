@@ -70,7 +70,7 @@ class _BubbleState extends State<_Bubble> {
           'done': Colors.green,
           'nothing': Colors.blueGrey,
         }[_state] ??
-        Colors.teal;
+        kPrimary;
     final icon = {
           'recording': Icons.stop,
           'working': Icons.hourglass_top,
@@ -1074,6 +1074,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 680),
       backgroundColor: kBg,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -1082,6 +1083,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 TapScale(child: IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')),
+                const TilayaMark(size: 32),
+                const SizedBox(width: 10),
                 const Text('Settings', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800)),
               ]),
               section('YOU'),
@@ -1292,10 +1295,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// One screen, no scrolling: everything a screenshot needs is visible at once.
   Widget _classicBuild(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Tilaya test screen'),
+          title: const Text('Dictation test'),
           actions: [SettingsGear(onPressed: _openSettings)],
         ),
-        body: SafeArea(
+        body: TilayaBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1319,7 +1322,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   height: 84,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _recording ? Colors.red : Colors.teal,
+                    color: _recording ? Theme.of(context).colorScheme.error : kPrimary,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(

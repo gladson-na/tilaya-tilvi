@@ -395,7 +395,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
-      body: SafeArea(
+      body: TilayaBody(
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
@@ -419,6 +419,8 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(18, 2, 18, 4),
               child: Column(children: [
+                const TilayaMark(size: 48),
+                const SizedBox(height: 12),
                 const Text('Say hello to Tilaya', textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
                 const SizedBox(height: 4),
                 const Text('Tap a phrase, then tap the mic and say it three times.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
@@ -471,7 +473,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
                 if (i < n) return _done;
                 if (on && i == n) {
                   if (_fail) return const Color(0xFFF4C7C3);
-                  if (_listening) return Color.lerp(Colors.white, const Color(0xFFB8E6D5), _blink.value)!;
+                  if (_listening) return Color.lerp(Colors.white, const Color(0xFFB8E6D5), MediaQuery.disableAnimationsOf(context) ? 1 : _blink.value)!;
                   if (_proc) return const Color(0xFFB8E6D5);
                 }
                 return Colors.white;

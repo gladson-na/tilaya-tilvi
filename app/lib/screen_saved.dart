@@ -43,8 +43,18 @@ class _SavedScreenState extends State<SavedScreen> {
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Text('Nothing saved yet. Your notes and Capture photos will appear here.',
-                        textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 18, height: 1.4)),
+                    child: TildaCard(
+                      padding: EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.bookmark_border, color: kPrimary, size: 36),
+                        SizedBox(height: 12),
+                        Text('Nothing saved yet', textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                        SizedBox(height: 4),
+                        Text('Your notes and Capture photos will appear here.',
+                            textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
+                      ]),
+                    ),
                   ),
                 )
               : ListView.separated(
@@ -116,7 +126,7 @@ class _SavedDetailState extends State<SavedDetail> {
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        title: Text(widget.item.kind == 'photo' ? 'Photo' : 'Notes'),
+        title: Text(widget.item.title.isNotEmpty ? widget.item.title : (widget.item.kind == 'photo' ? 'Photo' : 'Notes'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           TapScale(child: IconButton(
             icon: const Icon(Icons.copy),
@@ -146,7 +156,7 @@ class _SavedDetailState extends State<SavedDetail> {
           )),
         ],
       ),
-      body: SafeArea(
+      body: TilayaBody(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

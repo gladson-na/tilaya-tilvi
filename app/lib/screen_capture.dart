@@ -465,16 +465,20 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     if (_camError.isNotEmpty) {
       return Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(_camError, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 20, height: 1.4))));
     }
-    if (c == null || !c.value.isInitialized) return const Center(child: CircularProgressIndicator());
+    if (c == null || !c.value.isInitialized) {
+      return const Center(child: TilayaStatus(text: 'Starting camera', icon: Icons.photo_camera_outlined));
+    }
     return Stack(alignment: Alignment.topCenter, children: [
       Center(child: CameraPreview(c)),
       Positioned(
         top: 10,
-        child: Container(
+        left: 12,
+        right: 12,
+        child: Center(child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-          child: const Text('Hold steady, fill the screen with the words', style: TextStyle(color: Colors.white, fontSize: 15)),
-        ),
+          child: const Text('Hold steady and frame the words', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15)),
+        )),
       ),
     ]);
   }
@@ -582,7 +586,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
           TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())))),
         ],
       ),
-      body: SafeArea(
+      body: TilayaBody(
         child: Column(children: [
           const SizedBox(height: 4),
           _langRow(),
@@ -617,19 +621,10 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                       ),
                     ],
                   ])
-                : Semantics(
-                    button: true,
-                    label: 'Take a photo',
-                    child: TapScale(child: GestureDetector(
-                      onTap: _shoot,
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kPrimary, width: 4)),
-                        padding: const EdgeInsets.all(6),
-                        child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: kPrimary)),
-                      ),
-                    )),
+                : FilledButton.icon(
+                    onPressed: _cam?.value.isInitialized == true && !_busy ? _shoot : null,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('Take photo'),
                   ),
           ),
         ]),

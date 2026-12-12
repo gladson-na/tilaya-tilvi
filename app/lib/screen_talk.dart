@@ -462,18 +462,25 @@ class _TalkScreenState extends State<TalkScreen> {
     return Scaffold(
       backgroundColor: kNavy,
       appBar: AppBar(title: const Text('Talk to Tilaya')),
-      body: SafeArea(
+      body: TilayaBody(
         child: Column(children: [
-          const SizedBox(height: 4),
-          TildaOrb(state: _orb, level: _level, size: 200),
-          const SizedBox(height: 6),
-          Semantics(
-            liveRegion: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(20)),
-              child: Text(_orb == OrbState.idle && _active ? 'Your turn' : orbLabel(_orb),
-                  style: const TextStyle(color: kPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TildaCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(children: [
+                ExcludeSemantics(child: TildaOrb(state: _orb, level: _level, size: 72)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _orb == OrbState.idle && _active ? 'Your turn' : orbLabel(_orb),
+                      style: const TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ]),
             ),
           ),
           if (!_active)
@@ -546,49 +553,20 @@ class _TalkScreenState extends State<TalkScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              SizedBox(
-                width: 64,
-                child: Semantics(
-                  button: true,
-                  label: _typing ? 'Hide the keyboard' : 'Type instead',
-                  child: TapScale(child: InkWell(
-                    onTap: () => _set(() => _typing = !_typing),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle),
-                          child: Icon(_typing ? Icons.keyboard_hide_outlined : Icons.keyboard_outlined, color: kPrimary),
-                        ),
-                        const SizedBox(height: 4),
-                        const ExcludeSemantics(child: Text('Type', style: TextStyle(color: kSub, fontSize: 14))),
-                      ]),
-                    ),
-                  )),
+            child: Row(children: [
+              IconButton.outlined(
+                onPressed: () => _set(() => _typing = !_typing),
+                tooltip: _typing ? 'Hide keyboard' : 'Type instead',
+                icon: Icon(_typing ? Icons.keyboard_hide_outlined : Icons.keyboard_outlined),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _toggle,
+                  icon: Icon(_active ? Icons.stop_rounded : Icons.mic),
+                  label: Text(_active ? 'Finish speaking' : 'Start talking', textAlign: TextAlign.center),
                 ),
               ),
-              Column(children: [
-                Semantics(
-                  button: true,
-                  label: _active ? 'Finish speaking' : 'Start talking',
-                  child: TapScale(child: GestureDetector(
-                    onTap: _toggle,
-                    child: Container(
-                      width: 84,
-                      height: 84,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kPrimary),
-                      child: Icon(_active ? Icons.stop_rounded : Icons.mic, color: Colors.white, size: 40),
-                    ),
-                  )),
-                ),
-                const SizedBox(height: 6),
-                ExcludeSemantics(child: Text(_active ? 'Finish speaking' : 'Start talking', style: const TextStyle(color: kInk, fontSize: 15))),
-              ]),
-              const SizedBox(width: 64),
             ]),
           ),
         ]),

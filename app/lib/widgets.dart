@@ -34,6 +34,11 @@ ThemeData tildaTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: kBg,
     canvasColor: kBg,
+    listTileTheme: const ListTileThemeData(iconColor: kPrimary, textColor: kInk),
+    dialogTheme: DialogThemeData(
+      backgroundColor: kBg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
     appBarTheme: const AppBarTheme(
         backgroundColor: kBg, foregroundColor: kInk, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w700)),
@@ -47,7 +52,13 @@ ThemeData tildaTheme() {
             foregroundColor: kPrimary, side: const BorderSide(color: kLine), minimumSize: const Size(64, 50), shape: const StadiumBorder())),
     chipTheme: ChipThemeData(
         backgroundColor: kMint, selectedColor: kPrimary, side: BorderSide.none, shape: const StadiumBorder(),
-        labelStyle: const TextStyle(color: kInk, fontSize: 16), secondaryLabelStyle: const TextStyle(color: Colors.white),
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected) ? Colors.white : kInk,
+            fontSize: 16,
+          ),
+        ),
+        secondaryLabelStyle: const TextStyle(color: Colors.white),
         checkmarkColor: Colors.white),
     switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : kSub),
@@ -57,6 +68,69 @@ ThemeData tildaTheme() {
         filled: true, fillColor: kMint, hintStyle: const TextStyle(color: kSub),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
   );
+}
+
+/// Uses the original launcher artwork as the in-app brand mark.
+class TilayaMark extends StatelessWidget {
+  const TilayaMark({super.key, this.size = 40});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'native/icons/ic_launcher_xxxhdpi.png',
+        width: size,
+        height: size,
+        excludeFromSemantics: true,
+      );
+}
+
+class TilayaWidth extends StatelessWidget {
+  const TilayaWidth({super.key, required this.child, this.maxWidth = 680});
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      );
+}
+
+class TilayaBody extends StatelessWidget {
+  const TilayaBody({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: TilayaWidth(child: child),
+      );
+}
+
+class TilayaStatus extends StatelessWidget {
+  const TilayaStatus({super.key, required this.text, this.icon = Icons.info_outline});
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        liveRegion: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: kMint,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: kPrimary, size: 18),
+              const SizedBox(width: 8),
+              Flexible(child: Text(text, style: const TextStyle(color: kInk, fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        ),
+      );
 }
 
 /// A soft mint card. Every list row and panel in the app uses this, so the screens feel like one thing.
@@ -78,7 +152,7 @@ class _TapScaleState extends State<TapScale> {
         onPointerUp: (_) => setState(() => _down = false),
         onPointerCancel: (_) => setState(() => _down = false),
         child: AnimatedScale(
-          scale: _down ? 0.94 : 1.0,
+          scale: _down && !MediaQuery.disableAnimationsOf(context) ? 0.97 : 1.0,
           duration: const Duration(milliseconds: 90),
           child: widget.child,
         ),
@@ -110,7 +184,7 @@ class _SettingsGearState extends State<SettingsGear> {
             widget.onPressed();
           },
           icon: AnimatedRotation(
-            turns: _turns,
+            turns: MediaQuery.disableAnimationsOf(context) ? 0 : _turns,
             duration: const Duration(milliseconds: 250),
             child: Icon(widget.icon, color: widget.color, size: widget.size),
           ),
@@ -202,7 +276,19 @@ class _TildaOrbState extends State<TildaOrb> with SingleTickerProviderStateMixin
       _lvl += ((st == OrbState.listening ? (widget.level * 6).clamp(0.0, 1.0) : 0.0) - _lvl) * (1 - math.exp(-dt * 14));
       _phase += dt * _speed * 2 * math.pi;
       _frame.value++;
-    })..start();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tick.stop();
+      _phase = 0;
+    } else if (!_tick.isActive) {
+      _last = Duration.zero;
+      _tick.start();
+    }
   }
 
   @override
@@ -244,7 +330,7 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter old) => false;
+  bool shouldRepaint(_BarsPainter old) => true;
 }
 
 /// A glow that breathes along the screen edges. Blue while recording, grey when nothing is heard.
@@ -276,7 +362,11 @@ class _GlowFrameState extends State<GlowFrame> with SingleTickerProviderStateMix
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (_, __) {
-                  final a = widget.quiet ? 0.18 : 0.30 + 0.30 * _c.value;
+                  final a = widget.quiet
+                      ? 0.18
+                      : MediaQuery.disableAnimationsOf(context)
+                          ? 0.30
+                          : 0.30 + 0.30 * _c.value;
                   final c1 = widget.quiet ? Colors.grey : kPrimary;
                   final c2 = widget.quiet ? Colors.blueGrey : const Color(0xFF3FB59D);
                   return DecoratedBox(

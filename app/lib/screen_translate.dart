@@ -171,12 +171,11 @@ class _TranslateScreenState extends State<TranslateScreen> {
         ]),
       );
 
-  Widget _panel(bool me) {
+  Widget _panel(bool me, {bool rotateOther = true}) {
     final lang = me ? _me : _other;
     final read = me ? _toMe : _toOther; // the big text this person reads
     final said = me ? _meHeard : _otherHeard;
     final rec = me ? _recMe : _recOther;
-    final accent = kPrimary;
     final body = Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       padding: const EdgeInsets.all(14),
@@ -198,7 +197,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
             ),
           ),
         ]),
-        if (_buds) _earGuide(me, accent),
+        if (_buds) _earGuide(me, kPrimary),
         Expanded(
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -221,7 +220,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
             onPointerUp: (_) => _up(me),
             onPointerCancel: (_) => _up(me),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
               height: 64,
               decoration: BoxDecoration(
                 color: rec ? const Color(0xFF084A3F) : kPrimary,
@@ -239,56 +238,57 @@ class _TranslateScreenState extends State<TranslateScreen> {
         ),
       ]),
     );
-    return Expanded(child: me ? body : Transform.rotate(angle: math.pi, child: body));
+    return Expanded(child: me || !rotateOther ? body : Transform.rotate(angle: math.pi, child: body));
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kNavy,
-        body: SafeArea(
-          child: Column(children: [
-            _panel(false),
-            SizedBox(
-              height: 52,
-              child: Row(children: [
-                TapScale(child: IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back, color: kInk, size: 26),
-                  tooltip: 'Back',
-                )),
-                Expanded(
-                  child: Center(
-                    child: _busy
-                        ? Row(mainAxisSize: MainAxisSize.min, children: [
-                            const TildaOrb(state: OrbState.thinking, size: 34),
-                            const SizedBox(width: 6),
-                            Flexible(child: Text(_status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kSub, fontSize: 14))),
-                          ])
-                        : Text(_status, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9A5B00), fontSize: 14)),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Material(
-                    color: _buds ? kPrimary : kMint,
-                    shape: const StadiumBorder(),
-                    child: TapScale(child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: () => _set(() {
-                        _buds = !_buds;
-                        _status = '';
-                      }),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        child: Tooltip(message: 'Earphones', child: Icon(Icons.headphones, size: 24, color: _buds ? Colors.white : kPrimary)),
-                      ),
-                    )),
-                  ),
-                ),
-              ]),
-            ),
-            _panel(true),
-          ]),
+  Widget build(BuildContext context) {
+    final controls = Row(children: [
+      IconButton(
+        onPressed: () => Navigator.of(context).maybePop(),
+        icon: const Icon(Icons.arrow_back),
+        tooltip: 'Back',
+      ),
+      Expanded(
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            _status.isEmpty ? 'Translate' : _status,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: kInk, fontWeight: FontWeight.w700),
+          ),
         ),
-      );
+      ),
+      IconButton(
+        isSelected: _buds,
+        icon: const Icon(Icons.headphones_outlined),
+        selectedIcon: const Icon(Icons.headphones, color: kPrimary),
+        tooltip: _buds ? 'Turn off earphone mode' : 'Turn on earphone mode',
+        onPressed: () => _set(() {
+          _buds = !_buds;
+          _status = '';
+        }),
+      ),
+    ]);
+    return Scaffold(
+      body: TilayaBody(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 600) {
+              return Column(children: [
+                controls,
+                Expanded(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    _panel(true),
+                    _panel(false, rotateOther: false),
+                  ]),
+                ),
+              ]);
+            }
+            return Column(children: [_panel(false), controls, _panel(true)]);
+          },
+        ),
+      ),
+    );
+  }
 }

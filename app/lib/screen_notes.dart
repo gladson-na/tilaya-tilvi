@@ -511,7 +511,7 @@ class _NotesScreenState extends State<NotesScreen> {
       body: GlowFrame(
         on: _on,
         quiet: _quiet,
-        child: SafeArea(
+        child: TilayaBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -530,7 +530,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   Row(children: [
                     Icon(Icons.fiber_manual_record, size: 14, color: _on ? (_quiet ? Colors.grey : Colors.redAccent) : kSub),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Written as you speak, in any language, color-coded by who\'s talking', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
+                    Expanded(child: Text(_on ? (_paused ? 'Recording paused' : 'Recording notes') : 'Transcript languages', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
                   ]),
                   _picker('2nd copy, written in', _l2, (v) => _pick(true, v)),
                   _picker('Translation in', _l3, (v) => _pick(false, v)),
@@ -548,7 +548,12 @@ class _NotesScreenState extends State<NotesScreen> {
                   decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine), borderRadius: BorderRadius.circular(16)),
                   child: SingleChildScrollView(
                     reverse: _on,
-                    child: _tab == 0 && _coloredSpeakers
+                    child: _shown.isEmpty && !_coloredSpeakers
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(_on ? 'Waiting for speech…' : 'Your transcript will appear here.', style: const TextStyle(color: kSub)),
+                          )
+                        : _tab == 0 && _coloredSpeakers
                         ? SelectableText.rich(TextSpan(children: [
                             for (final s in _segs)
                               TextSpan(
@@ -564,7 +569,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(_status, textAlign: TextAlign.center, style: TextStyle(color: _quiet ? const Color(0xFF9A5B00) : kSub, fontSize: 15)),
+              TilayaStatus(text: _status, icon: _summarising ? Icons.hourglass_top : Icons.notes),
               const SizedBox(height: 8),
               if (!_on && !_summarising && _spoken.trim().length >= 20 && _summary.isEmpty)
                 TapScale(child: TextButton.icon(onPressed: _makeSummary, icon: const Icon(Icons.auto_awesome), label: const Text('Make summary'))),

@@ -42,7 +42,7 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kNavy,
-        body: SafeArea(
+        body: TilayaBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -56,6 +56,8 @@ class _SetupScreenState extends State<SetupScreen> {
                 ))
               else
                 const SizedBox(height: 4),
+              const TilayaMark(size: 48),
+              const SizedBox(height: 12),
               const Text('Speak your language', style: TextStyle(color: kInk, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
               const SizedBox(height: 4),
               const Text('Choose all that you use. You can change this later.', style: TextStyle(color: kSub, fontSize: 16)),
@@ -160,87 +162,85 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onTalk, onCapture, onNotes, onTranslate, onSettings;
   const HomeScreen({super.key, required this.onTalk, required this.onCapture, required this.onNotes, required this.onTranslate, required this.onSettings});
 
-  Widget _row(IconData icon, String title, String sub, VoidCallback f) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Semantics(
-          button: true,
-          label: '$title. $sub',
-          child: Material(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
-            child: TapScale(child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: f,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Row(children: [
-                  Icon(icon, color: kInk, size: 26),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(title, style: const TextStyle(color: kInk, fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(sub, style: const TextStyle(color: kSub, fontSize: 14)),
-                      ]),
-                    ),
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: TilayaWidth(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                Row(children: [
+                  const TilayaMark(),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text('Tilaya', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
                   ),
-                  const Icon(Icons.chevron_right, color: kSub),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const SavedScreen()),
+                    ),
+                    icon: const Icon(Icons.bookmark_border),
+                    tooltip: 'Saved',
+                  ),
+                  SettingsGear(onPressed: onSettings, icon: Icons.settings_outlined, tooltip: 'Settings'),
                 ]),
-              ),
-            )),
+                const SizedBox(height: 24),
+                const _UpdateBanner(),
+                Semantics(
+                  header: true,
+                  child: const Text('What can I help with?', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+                ),
+                const SizedBox(height: 16),
+                TildaCard(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Align(alignment: Alignment.centerLeft, child: TildaOrb(state: OrbState.idle, size: 106)),
+                    const SizedBox(height: 6),
+                    const Text('Talk to Tilaya', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    const Text('Ask a question in your own language.', style: TextStyle(color: kSub)),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(onPressed: onTalk, icon: const Icon(Icons.mic), label: const Text('Start talking')),
+                  ]),
+                ),
+                const SizedBox(height: 24),
+                Semantics(header: true, child: const Text('Tools', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                const SizedBox(height: 10),
+                _HomeTool(icon: Icons.photo_camera_outlined, title: 'Capture', description: 'Read text from a photo', onTap: onCapture),
+                _HomeTool(icon: Icons.notes, title: 'Take notes', description: 'Turn speech into notes', onTap: onNotes),
+                _HomeTool(icon: Icons.translate, title: 'Translate', description: 'Two people, two languages', onTap: onTranslate),
+              ],
+            ),
           ),
         ),
       );
+}
+
+class _HomeTool extends StatelessWidget {
+  const _HomeTool({required this.icon, required this.title, required this.description, required this.onTap});
+  final IconData icon;
+  final String title, description;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kBg,
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                const Text('Tilaya', style: TextStyle(color: kInk, fontSize: 30, fontWeight: FontWeight.w800)),
-                const Spacer(),
-                TapScale(child: IconButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())),
-                    icon: const Icon(Icons.bookmark_border, color: kInk, size: 28),
-                    tooltip: 'Saved')),
-                SettingsGear(onPressed: onSettings, icon: Icons.settings_outlined, color: kInk, size: 28, tooltip: 'Settings'),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TildaCard(
+          color: Colors.white,
+          onTap: onTap,
+          child: Row(children: [
+            DecoratedBox(
+              decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(12)),
+              child: Padding(padding: const EdgeInsets.all(10), child: Icon(icon, color: kPrimary)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text(description, style: const TextStyle(color: kSub)),
               ]),
-              const SizedBox(height: 4),
-              const _UpdateBanner(),
-              const Text('What can I help with?', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800, height: 1.15)),
-              const SizedBox(height: 12),
-              TildaCard(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                child: Column(children: [
-                  const TildaOrb(state: OrbState.idle, size: 96),
-                  const SizedBox(height: 8),
-                  const Text('Talk to Tilaya', style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w800)),
-                  const Text('Ask a question. Say it naturally.', style: TextStyle(color: kSub, fontSize: 15)),
-                  const SizedBox(height: 10),
-                  Semantics(
-                    button: true,
-                    label: 'Start talking to Tilaya',
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: TapScale(child: FilledButton.icon(onPressed: onTalk, icon: const Icon(Icons.mic, size: 26), label: const Text('Start talking'))),
-                    ),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 14),
-              const Text('Explore', style: TextStyle(color: kInk, fontSize: 19, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              _row(Icons.photo_camera_outlined, 'Capture', 'Read text from a photo', onCapture),
-              _row(Icons.notes, 'Take notes', 'Turn speech into notes', onNotes),
-              _row(Icons.translate, 'Translate', 'Two people, two languages', onTranslate),
-            ],
-          ),
-          ),
+            ),
+            const Icon(Icons.chevron_right, color: kSub),
+          ]),
         ),
       );
 }
