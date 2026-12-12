@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -34,6 +35,11 @@ ThemeData tildaTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: kBg,
     canvasColor: kBg,
+    // Swipe in from the left edge to go back, as on iPhone.
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    }),
     listTileTheme: const ListTileThemeData(iconColor: kPrimary, textColor: kInk),
     dialogTheme: DialogThemeData(
       backgroundColor: kBg,

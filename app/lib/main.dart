@@ -105,6 +105,8 @@ class TildaApp extends StatelessWidget {
         title: 'Tilaya',
         debugShowCheckedModeBanner: false,
         theme: tildaTheme(),
+        // Lists and sheets bounce at the ends, as on iPhone.
+        scrollBehavior: MaterialScrollBehavior().copyWith(physics: const BouncingScrollPhysics()),
         themeMode: ThemeMode.light,
         home: const HomePage(),
       );
