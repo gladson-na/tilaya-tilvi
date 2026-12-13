@@ -12,7 +12,7 @@ class PersonalStyle {
   final Set<String> vocab = {}; // the user's own words and names (what they corrected to)
   bool shareHints = false; // send the word list as a hint with each recording (off by default)
   bool keepAudio = false; // keep reviewed recordings on this phone for later personal training (off by default)
-  final Set<String> myLangs = {'hi-IN', 'od-IN', 'en-IN'}; // languages the user speaks; guides detection
+  final Set<String> myLangs = {}; // languages the user speaks; blank until they pick, nothing pre-selected
   bool setupDone = false; // the first-run language question has been answered
   String copyLang = ''; // Notes: second copy of what was said, in this language's script ('' = off)
   String meaningLang = ''; // Notes: translation into this language ('' = off)
