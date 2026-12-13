@@ -8,7 +8,7 @@ import 'personal_style.dart';
 
 /// Windows: hold the two chosen keys to talk, let go to stop, and the words are typed into the active box.
 /// Nothing records unless both keys are held, so a forgotten press costs nothing.
-const kHotkeyCodes = <String, int>{
+final kHotkeyCodes = <String, int>{
   'Ctrl': 0x11, 'Shift': 0x10, 'Alt': 0x12, 'Win': 0x5B, 'Space': 0x20, 'CapsLock': 0x14,
   for (var i = 1; i <= 12; i++) 'F$i': 0x6F + i,
   for (var c = 65; c <= 90; c++) String.fromCharCode(c): c,
