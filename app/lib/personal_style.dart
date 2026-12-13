@@ -13,6 +13,7 @@ class PersonalStyle {
   bool shareHints = false; // send the word list as a hint with each recording (off by default)
   bool keepAudio = false; // keep reviewed recordings on this phone for later personal training (off by default)
   final Set<String> myLangs = {}; // languages the user speaks; blank until they pick, nothing pre-selected
+  List<int> hotKeys = [0x11, 0x5B]; // Windows: the two keys held to talk (default Ctrl + Win)
   bool setupDone = false; // the first-run language question has been answered
   String copyLang = ''; // Notes: second copy of what was said, in this language's script ('' = off)
   String meaningLang = ''; // Notes: translation into this language ('' = off)
@@ -55,6 +56,7 @@ class PersonalStyle {
           ..clear()
           ..addAll((j['myLangs'] as List).cast<String>());
       }
+      if (j['hotKeys'] is List && (j['hotKeys'] as List).length == 2) hotKeys = (j['hotKeys'] as List).cast<int>();
       firstDone = j['firstDone'] == true;
       callDone = j['callDone'] == true;
       bgListen = j['bgListen'] == true;
@@ -97,6 +99,7 @@ class PersonalStyle {
           'shareHints': shareHints,
           'keepAudio': keepAudio,
           'myLangs': myLangs.toList(),
+          'hotKeys': hotKeys,
           'firstDone': firstDone,
           'callDone': callDone,
           'bgListen': bgListen,

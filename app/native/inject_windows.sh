@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run from the app folder after `flutter create --platforms=windows .`
+# Adds the two-key hold-to-talk hook and the typing channel to the Windows runner.
+set -euo pipefail
+R=windows/runner
+cp native/windows/hotkey.h native/windows/hotkey.cpp "$R/"
+sed -i 's/#include "flutter_window.h"/#include "flutter_window.h"\n#include "hotkey.h"/' "$R/flutter_window.cpp"
+sed -i 's/RegisterPlugins(flutter_controller_->engine());/RegisterPlugins(flutter_controller_->engine());\n  tilda::RegisterHotkey(flutter_controller_->engine()->messenger());/' "$R/flutter_window.cpp"
+sed -i 's/"flutter_window.cpp"/"flutter_window.cpp"\n  "hotkey.cpp"/' "$R/CMakeLists.txt"
+grep -c "RegisterHotkey" "$R/flutter_window.cpp"
+grep -c "hotkey.cpp" "$R/CMakeLists.txt"

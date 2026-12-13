@@ -149,6 +149,9 @@ jobs:
         with: { channel: stable }
       - run: flutter create --platforms=windows .
         working-directory: app
+      - name: Add the two-key hold-to-talk hook and typing to the Windows app
+        run: bash native/inject_windows.sh
+        working-directory: app
       - run: flutter pub get
         working-directory: app
       - run: flutter build windows --release
