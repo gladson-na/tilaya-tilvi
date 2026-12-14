@@ -465,6 +465,31 @@ class _NotesScreenState extends State<NotesScreen> {
   /// Only color-code once two or more voices have actually turned up; a single speaker looks the same as before.
   bool get _coloredSpeakers => _segs.map((s) => s.$1).whereType<int>().toSet().length > 1;
 
+  /// Person 1, 2, 3 in the order they first spoke, each with its color. One speaker: no label, plain text.
+  List<TextSpan> _labelledSpans() {
+    final order = <int>[];
+    for (final s in _segs) {
+      if (s.$1 != null && !order.contains(s.$1!)) order.add(s.$1!);
+    }
+    final out = <TextSpan>[];
+    int? last;
+    for (final s in _segs) {
+      final sp = s.$1;
+      if (sp != null && sp != last) {
+        out.add(TextSpan(
+          text: '\nPerson ${order.indexOf(sp) + 1}\n',
+          style: TextStyle(color: _speakerColors[sp % _speakerColors.length], fontSize: 14, fontWeight: FontWeight.w700),
+        ));
+      }
+      last = sp;
+      out.add(TextSpan(
+        text: '${s.$2} ',
+        style: TextStyle(color: sp == null ? kInk : _speakerColors[sp % _speakerColors.length], fontSize: 18, height: 1.6, fontWeight: sp == null ? FontWeight.w400 : FontWeight.w700),
+      ));
+    }
+    return out;
+  }
+
   List<(int, String)> get _tabs => [
         (0, 'As spoken'),
         if (_l2.isNotEmpty) (1, 'In ${_name(_l2)}'),
@@ -554,13 +579,7 @@ class _NotesScreenState extends State<NotesScreen> {
                             child: Text(_on ? 'Waiting for speech…' : 'Your transcript will appear here.', style: const TextStyle(color: kSub)),
                           )
                         : _tab == 0 && _coloredSpeakers
-                        ? SelectableText.rich(TextSpan(children: [
-                            for (final s in _segs)
-                              TextSpan(
-                                text: '${s.$2} ',
-                                style: TextStyle(color: s.$1 == null ? kInk : _speakerColors[s.$1! % _speakerColors.length], fontSize: 18, height: 1.6, fontWeight: s.$1 == null ? FontWeight.w400 : FontWeight.w700),
-                              ),
-                          ]))
+                        ? SelectableText.rich(TextSpan(children: _labelledSpans()))
                         : SelectableText(
                             _shown,
                             style: const TextStyle(color: kInk, fontSize: 18, height: 1.45),
