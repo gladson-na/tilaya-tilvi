@@ -147,9 +147,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
       final text = (j['text'] ?? '').toString().trim();
       final speaker = j['speaker'];
       noteSpeakerWords(speaker is int ? speaker : null, text);
+      final lang = (j['language'] ?? '').toString();
+      final fixed = await fixGrammar(text, lang, speaker is int ? speaker : null);
       if (text.isNotEmpty && mounted) {
         setState(() {
-          _segs.add((speaker is int ? speaker : null, text));
+          _segs.add((speaker is int ? speaker : null, fixed));
           _files.add(file);
         });
       } else {

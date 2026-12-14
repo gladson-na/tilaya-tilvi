@@ -107,6 +107,17 @@ class Api {
     return (j['text'] ?? '') as String;
   }
 
+  /// Rewrites one line so its gendered verbs match the speaker. Returns the text unchanged when nothing needs fixing.
+  static Future<String> grammar(String text, String lang, String gender) async {
+    final res = await http
+        .post(Uri.parse('$base/grammar'),
+            headers: jsonHeaders,
+            body: jsonEncode({'text': text, 'lang': lang, 'gender': gender}))
+        .timeout(const Duration(seconds: 20));
+    final j = jsonDecode(res.body) as Map<String, dynamic>;
+    return (j['text'] ?? text) as String;
+  }
+
   static Future<String> translit(String text, String source, String target) async {
     final res = await http
         .post(Uri.parse('$base/translit'),

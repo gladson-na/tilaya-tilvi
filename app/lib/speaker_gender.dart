@@ -1,3 +1,5 @@
+import 'api.dart';
+
 /// Works out a speaker's gender from their own words, for Hindi-style verb endings.
 /// Kept out of sight: it is never shown on screen. Screens label speakers Person 1, 2, 3 only.
 enum SpeakerGender { unknown, woman, man }
@@ -23,4 +25,16 @@ void noteSpeakerWords(int? speaker, String text) {
   if (speaker == null) return;
   final g = guessFromWords(text);
   if (g != SpeakerGender.unknown) kSpeakerGender[speaker] = g;
+}
+
+/// Fixes one line's gendered verbs for its speaker, once that speaker's gender is known.
+/// Returns the text as it was when nothing needs fixing (no call made).
+Future<String> fixGrammar(String text, String lang, int? speaker) async {
+  final g = speaker == null ? null : kSpeakerGender[speaker];
+  if (g == null || g == SpeakerGender.unknown) return text;
+  try {
+    return await Api.grammar(text, lang, g == SpeakerGender.woman ? 'woman' : 'man');
+  } catch (_) {
+    return text;
+  }
 }

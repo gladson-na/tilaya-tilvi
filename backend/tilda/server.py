@@ -432,6 +432,30 @@ def do_summary():
         return jsonify(error=str(e)), 502
 
 
+# Languages whose verbs or adjectives change with the speaker's gender (first person and some past tenses).
+GENDERED = {"hi", "ur", "pa", "gu", "mr", "ne", "sd", "ks", "te", "ta", "kn", "ml"}
+
+@app.post("/grammar")
+def do_grammar():
+    """Rewrite one line so its gendered verb forms match the speaker. Meaning is kept; nothing else is changed."""
+    j = jbody()
+    text, lang, gender = str(j.get("text", "")).strip(), str(j.get("lang", "hi-IN")), j.get("gender", "unknown")
+    if not text or gender not in ("woman", "man") or lang.split("-")[0] not in GENDERED:
+        return jsonify(text=text)  # nothing to fix: no model call, no credits used
+    if os.environ.get("TILDA_FAKE"):
+        return jsonify(text=text)
+    from . import groq
+    who = "a woman" if gender == "woman" else "a man"
+    prompt = (f"The speaker is {who}. Rewrite the user's sentence in the same language so every verb and adjective "
+              "agrees with that speaker's gender. Keep the meaning and every other word the same. Reply with the sentence only.")
+    try:
+        out = groq.chat([{"role": "system", "content": prompt}, {"role": "user", "content": text}],
+                        max_tokens=300, temperature=0, timeout=15).strip()
+        return jsonify(text=out or text)
+    except groq.GroqError:
+        return jsonify(text=text)
+
+
 @app.post("/translit")
 def do_translit():
     j = jbody()
