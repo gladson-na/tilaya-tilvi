@@ -21,6 +21,7 @@ import 'hotkey_win.dart';
 import 'meeting_screen.dart';
 import 'screen_capture.dart';
 import 'screen_home.dart';
+import 'demo_code_screen.dart';
 import 'screen_notes.dart';
 import 'screen_talk.dart';
 import 'screen_translate.dart';
@@ -399,6 +400,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 })
             : null,
       );
+    }
+    if (!_style.codeAsked) {
+      return DemoCodeScreen(style: _style, onDone: () => setState(() {}));
     }
     if (!_style.callDone) {
       return CallWordsScreen(
