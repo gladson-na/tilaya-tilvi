@@ -16,21 +16,30 @@ final kHotkeyCodes = <String, int>{
 
 String hotkeyName(int code) => kHotkeyCodes.entries.firstWhere((e) => e.value == code, orElse: () => MapEntry('$code', code)).key;
 
+const kDictationId = 1;
+const kMeetingId = 2;
+
 class WinHotkey {
-  WinHotkey(this.style, this.mic);
+  WinHotkey(this.style, this.mic, {this.onMeeting = _noMeeting});
   final PersonalStyle style;
   final Mic mic;
+  /// Called when the meeting shortcut is pressed. The meeting screen is built separately.
+  final Future<void> Function() onMeeting;
+  static Future<void> _noMeeting() async {}
   static const _ch = MethodChannel('tilda/hotkey');
   bool _recording = false;
 
   Future<void> install() async {
     if (!Platform.isWindows) return;
     _ch.setMethodCallHandler((c) async {
-      if (c.method == 'down') await _down();
-      if (c.method == 'up') await _up();
+      final id = c.arguments as int;
+      if (c.method == 'down' && id == kDictationId) await _down();
+      if (c.method == 'down' && id == kMeetingId) await onMeeting();
+      if (c.method == 'up' && id == kDictationId) await _up();
     });
     try {
-      await _ch.invokeMethod('setKeys', style.hotKeys);
+      await _ch.invokeMethod('setKeys', [kDictationId, 1, ...style.hotKeys]);
+      await _ch.invokeMethod('setKeys', [kMeetingId, 0, ...style.meetingKeys]);
     } on MissingPluginException {
       // The Windows build without the native hook: the hotkey simply stays off.
     }
