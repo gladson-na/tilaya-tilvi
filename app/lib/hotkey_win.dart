@@ -16,6 +16,9 @@ final kHotkeyCodes = <String, int>{
 
 String hotkeyName(int code) => kHotkeyCodes.entries.firstWhere((e) => e.value == code, orElse: () => MapEntry('$code', code)).key;
 
+/// The app's navigator, so a shortcut can open a screen from anywhere in the app.
+final kAppNav = GlobalKey<NavigatorState>();
+
 const kDictationId = 1;
 const kMeetingId = 2;
 

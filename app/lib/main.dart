@@ -18,6 +18,7 @@ import 'personal_style.dart';
 import 'api.dart';
 import 'callwords.dart';
 import 'hotkey_win.dart';
+import 'meeting_screen.dart';
 import 'screen_capture.dart';
 import 'screen_home.dart';
 import 'screen_notes.dart';
@@ -103,6 +104,7 @@ class TildaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+        navigatorKey: kAppNav,
         title: 'Tilaya',
         debugShowCheckedModeBanner: false,
         theme: tildaTheme(),
@@ -254,7 +256,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _style.load().then((_) {
       if (!mounted) return;
       Api.deviceId = _style.deviceId;
-      if (Platform.isWindows) unawaited(WinHotkey(_style, Mic()).install());
+      if (Platform.isWindows) {
+        unawaited(WinHotkey(_style, Mic(), onMeeting: () async {
+          final ctx = kAppNav.currentContext;
+          if (ctx != null) await showMeetingSetup(ctx, _style);
+        }).install());
+      }
       setState(() => _styleLoaded = true);
       Future.delayed(const Duration(milliseconds: 800), _startHearHome);
       unawaited(_applyBgListen());
