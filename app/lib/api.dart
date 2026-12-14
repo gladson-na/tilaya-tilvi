@@ -32,6 +32,7 @@ class Api {
   /// Random id made once on this phone (personal_style.dart), sent with every call so the
   /// admin dashboard can count distinct users without needing anyone to sign in.
   static String deviceId = '';
+  static String demoCode = ''; // sent only with transcribe; empty means no paid engine
 
   static Map<String, String> get jsonHeaders =>
       {'Content-Type': 'application/json', 'X-Tilda-Key': _key, 'X-Tilda-Device': deviceId};
@@ -81,6 +82,7 @@ class Api {
       ..fields['mine'] = mine.join(',')
       ..fields['piece'] = 'n${DateTime.now().microsecondsSinceEpoch}'
       ..files.add(http.MultipartFile.fromBytes('audio', wav, filename: 'a.$ext'));
+    if (demoCode.isNotEmpty) req.headers['X-Tilda-Demo'] = demoCode;
     if (fast) req.fields['fast'] = '1';
     if (session.isNotEmpty) req.fields['session'] = session; // room mode: lets the server tell speakers apart by voice
     if (enroll) {

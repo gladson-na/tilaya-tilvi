@@ -256,6 +256,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _style.load().then((_) {
       if (!mounted) return;
       Api.deviceId = _style.deviceId;
+      Api.demoCode = _style.demoCode;
       if (Platform.isWindows) {
         unawaited(WinHotkey(_style, Mic(), onMeeting: () async {
           final ctx = kAppNav.currentContext;
@@ -281,6 +282,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void setState(VoidCallback fn) {
     super.setState(fn);
     _tick.value++; // keeps the old test screen alive when it is opened from settings
+  }
+
+  Future<void> _editDemoCode(BuildContext ctx) async {
+    final c = TextEditingController(text: _style.demoCode);
+    final v = await showDialog<String>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        title: const Text('Demo code'),
+        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Code from the owner')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (v == null) return;
+    _style.demoCode = v;
+    Api.demoCode = v;
+    await _style.save();
+    if (mounted) setState(() {});
   }
 
   Future<void> _open(Widget w) async {
@@ -1112,6 +1133,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                     const Divider(),
                   ],
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Demo code'),
+                    subtitle: Text(_style.demoCode.isEmpty ? 'Only for buyer demos' : 'Set'),
+                    trailing: TapScale(child: TextButton(
+                      onPressed: () => _editDemoCode(ctx),
+                      child: const Text('Enter'),
+                    )),
+                  ),
+                  const Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('My languages'),

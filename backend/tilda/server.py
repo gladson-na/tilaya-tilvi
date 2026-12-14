@@ -13,7 +13,8 @@ from collections import OrderedDict, defaultdict, deque
 from .agent import interpret
 from flask import Flask, Response, jsonify, request, send_from_directory
 
-from .engines import Engine, EngineError, Result, SarvamEngine, WhisperEngine, default_chain
+from .engines import Engine, EngineError, GroqEngine, Result, SarvamEngine, WhisperEngine, default_chain
+from . import demo
 from .greetings import BETA, GREETINGS, detect_greeting, rank_by_followup
 from .router import AllEnginesFailed, transcribe
 from .talk import TalkError, reply as talk_reply, speak as talk_speak, stream_turn as talk_stream
@@ -181,12 +182,16 @@ class _Demo(Engine):
         return Result(f"(demo text, language {lang})", self.name)
 
 
-def chains():
+def chains(sarvam_ok: bool = True):
     if os.environ.get("TILDA_FAKE"):
-        demo = [_Demo("demo-sarvam", True), _Demo("demo-conformer", False)]
-        return demo, demo
-    # first pass uses Roman letters so greetings like "namaskaram" can be matched
-    return [SarvamEngine(mode="translit"), WhisperEngine("small", "whisper-small")], default_chain()
+        demo_chain = [_Demo("demo-sarvam", True), _Demo("demo-conformer", False)]
+        return demo_chain, demo_chain
+    if sarvam_ok:
+        # first pass uses Roman letters so greetings like "namaskaram" can be matched
+        return [SarvamEngine(mode="translit"), WhisperEngine("small", "whisper-small")], default_chain()
+    # no valid demo code: Sarvam is never called, so the paid credits are untouched
+    free_main = [e for e in default_chain() if not isinstance(e, SarvamEngine)]
+    return [GroqEngine(), WhisperEngine("small", "whisper-small")], free_main
 
 
 @app.get("/")
@@ -585,12 +590,15 @@ def do_transcribe():
             speaker = tools.speaker_id(wav, session)
         except Exception as e:  # coloring is a nice-to-have; never let it break the actual transcript
             app.logger.warning("speaker_id failed: %s", e)
-    first_chain, main_chain = chains()
+    demo_key = demo.allowed(request.headers.get("X-Tilda-Demo", "")[:64])  # None unless a valid, unused demo code
+    first_chain, main_chain = chains(sarvam_ok=bool(demo_key))
     log, greeting_langs, said = [], None, ""
     try:
         if forced == "auto" and request.form.get("fast") != "1":  # fast: long notes skip the greeting check
             try:
                 first, first_log = transcribe(wav, "unknown", first_chain, timeout=8)
+                if demo_key and first.engine == "sarvam":
+                    demo.record(demo_key, demo.wav_seconds(wav))
                 said = first.text
                 greeting_langs, rest = detect_greeting(said)
                 if greeting_langs:
@@ -619,6 +627,8 @@ def do_transcribe():
                     # auto-detect picked a language the user did not choose: drop it, never transcribe it
                     os.unlink(wav)
                     return jsonify(text="", rejected=True, language=res.language)
+                if demo_key and res.engine == "sarvam":
+                    demo.record(demo_key, demo.wav_seconds(wav))  # charge the demo code for the audio sent to Sarvam
                 res.text = tools.clean_tail(res.text)
                 shown = res.language if (lang == "unknown" and getattr(res, "language", None)) else lang
                 answer = dict(text=res.text, engine=res.engine, language=shown,

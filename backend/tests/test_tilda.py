@@ -830,7 +830,7 @@ def test_detected_language_is_reported(monkeypatch):
     from tilda.engines import Result
     import io, tempfile
     monkeypatch.setattr(server, "to_wav", lambda raw: tempfile.NamedTemporaryFile(delete=False).name)
-    monkeypatch.setattr(server, "chains", lambda: ([], []))
+    monkeypatch.setattr(server, "chains", lambda sarvam_ok=True: ([], []))
     monkeypatch.setattr(server, "transcribe", lambda wav, lang, chain, timeout=8, hints="": (Result("namaste", "x", language="hi-IN"), []))
     import tilda.server as srv
     c = srv.app.test_client()
