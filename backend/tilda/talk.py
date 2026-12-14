@@ -6,7 +6,7 @@ import re
 import requests
 from concurrent.futures import ThreadPoolExecutor
 
-from . import groq
+from . import demo, groq
 
 CHAT_URL = "https://api.sarvam.ai/v1/chat/completions"
 TTS_URL = "https://api.sarvam.ai/text-to-speech"
@@ -41,7 +41,8 @@ def groq_reply(messages, lang: str, extra: str = "") -> str:
 
 
 def _key(api_key=None):
-    k = api_key or os.environ.get("SARVAM_API_KEY")
+    from . import demo
+    k = api_key or demo.sarvam_key()
     if not k:
         raise TalkError("no SARVAM_API_KEY")
     return k
@@ -175,7 +176,7 @@ def stream_turn(messages, lang: str, api_key=None, extra: str = "", voice: bool 
         text = clean(raw)
         if not text:
             return False
-        pending.append(pool.submit(work, text))
+        pending.append(demo.submit(pool, work, text))
         return True
 
     def ready(block):

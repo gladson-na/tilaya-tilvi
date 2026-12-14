@@ -130,6 +130,7 @@ def _honeypot():
 
 @app.before_request
 def _guard():
+    demo.start_request(request.headers.get("X-Tilda-Demo", ""))  # first: every route's Sarvam use is decided here
     ip = _ip()
     if ip in _BANNED:
         return jsonify(error="forbidden"), 403
@@ -590,15 +591,12 @@ def do_transcribe():
             speaker = tools.speaker_id(wav, session)
         except Exception as e:  # coloring is a nice-to-have; never let it break the actual transcript
             app.logger.warning("speaker_id failed: %s", e)
-    demo_key = demo.allowed(request.headers.get("X-Tilda-Demo", "")[:64])  # None unless a valid, unused demo code
-    first_chain, main_chain = chains(sarvam_ok=bool(demo_key))
+    first_chain, main_chain = chains(sarvam_ok=bool(demo.granted()))
     log, greeting_langs, said = [], None, ""
     try:
         if forced == "auto" and request.form.get("fast") != "1":  # fast: long notes skip the greeting check
             try:
                 first, first_log = transcribe(wav, "unknown", first_chain, timeout=8)
-                if demo_key and first.engine == "sarvam":
-                    demo.record(demo_key, demo.wav_seconds(wav))
                 said = first.text
                 greeting_langs, rest = detect_greeting(said)
                 if greeting_langs:
@@ -627,8 +625,6 @@ def do_transcribe():
                     # auto-detect picked a language the user did not choose: drop it, never transcribe it
                     os.unlink(wav)
                     return jsonify(text="", rejected=True, language=res.language)
-                if demo_key and res.engine == "sarvam":
-                    demo.record(demo_key, demo.wav_seconds(wav))  # charge the demo code for the audio sent to Sarvam
                 res.text = tools.clean_tail(res.text)
                 shown = res.language if (lang == "unknown" and getattr(res, "language", None)) else lang
                 answer = dict(text=res.text, engine=res.engine, language=shown,

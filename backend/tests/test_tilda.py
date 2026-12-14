@@ -7,6 +7,16 @@ from tilda.greetings import detect_greeting
 from tilda.router import AllEnginesFailed, transcribe, transcribe_with_greeting
 
 
+def _sarvam_granted(monkeypatch):
+    """This test's request holds a valid, unused demo code, so the paid Sarvam engine may be used."""
+    import json as _json
+    from tilda import demo
+    monkeypatch.setenv("TILDA_DEMO_CODES", _json.dumps({"testcode": {"minutes": 99999, "expires": "2999-01-01"}}))
+    monkeypatch.setenv("TILDA_DEMO_USAGE", "/tmp/tilda-test-usage.json")
+    demo.start_request("testcode")
+
+
+
 class Fake(Engine):
     def __init__(self, name, behaviour, langs=None):
         self.name, self.behaviour, self.langs = name, behaviour, langs
@@ -233,6 +243,7 @@ def test_talk_reply_and_speak(monkeypatch):
 
     monkeypatch.setattr(talk.requests, "post", fake_post)
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     assert talk.reply([{"role": "user", "content": "hi"}], "hi-IN") == "Namaste! Kaise ho?"
     assert talk.speak("hello", "od-IN") == "QUJDREVG"
 
@@ -247,6 +258,7 @@ def test_talk_falls_back_to_second_model(monkeypatch):
     seq = iter([R(404), R(200, {"choices": [{"message": {"content": "ok"}}]})])
     monkeypatch.setattr(talk.requests, "post", lambda *a, **k: next(seq))
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     assert talk.reply([{"role": "user", "content": "hi"}], "en-IN") == "ok"
 
 
@@ -266,6 +278,7 @@ def test_talk_turns_reasoning_off_and_uses_female_voice(monkeypatch):
 
     monkeypatch.setattr(talk.requests, "post", fake_post)
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     talk.reply([{"role": "user", "content": "hi"}], "hi-IN")
     talk.speak("hi", "hi-IN")
     assert seen[0]["reasoning_effort"] is None
@@ -286,6 +299,7 @@ def test_talk_stream_speaks_sentence_by_sentence(monkeypatch):
     monkeypatch.setattr(talk.requests, "post", lambda *a, **k: R())
     monkeypatch.setattr(talk, "speak", lambda t, l, speaker=None, api_key=None: "QQ==")
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     got = list(talk.stream_turn([{"role": "user", "content": "hi"}], "en-IN"))
     assert [g["text"] for g in got] == ["Hello there my friend.", "How are you today? Fine."] or len(got) >= 2
     assert all(g["audio"] == "QQ==" for g in got)
@@ -310,6 +324,7 @@ def test_talk_stream_makes_voices_in_parallel_and_keeps_order(monkeypatch):
     monkeypatch.setattr(talk.requests, "post", lambda *a, **k: R())
     monkeypatch.setattr(talk, "speak", slow)
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     t0 = time.time()
     got = list(talk.stream_turn([{"role": "user", "content": "hi"}], "en-IN"))
     took = time.time() - t0
@@ -397,6 +412,7 @@ def test_chat_falls_back_to_groq(monkeypatch):
         return R(200, {"choices": [{"message": {"content": "Namaste, I can help."}}]})
 
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
     monkeypatch.setattr(talk.requests, "post", fake_post)
     assert "help" in talk.reply([{"role": "user", "content": "hi"}], "en-IN")
@@ -418,6 +434,7 @@ def test_translate_falls_back_to_groq(monkeypatch):
         return R(200, {"choices": [{"message": {"content": "नमस्ते"}}]})
 
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
     monkeypatch.setattr(tr._HTTP, "post", fake_post)
     monkeypatch.setattr(tr.requests, "post", fake_post)
@@ -538,6 +555,7 @@ def test_translit_falls_back_to_groq(monkeypatch):
             return {"choices": [{"message": {"content": "आज वी विल सी"}}]}
 
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
     monkeypatch.setattr(translate.requests, "post", lambda url, **k: Down() if "sarvam" in url else Ok())
     assert translate.transliterate("today we see", "en-IN", "hi-IN") == "आज वी विल सी"
@@ -591,6 +609,7 @@ def test_tts_asks_for_small_audio_then_falls_back(monkeypatch):
         return R(422 if "output_audio_codec" in k["json"] else 200)
 
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     monkeypatch.setattr(talk.requests, "post", fake_post)
     assert talk.speak("hello", "en-IN") == "QUJD"
     assert calls[0]["output_audio_codec"] == "mp3" and "output_audio_codec" not in calls[1]
@@ -761,6 +780,7 @@ def test_web_answer_uses_browser_search_on_gpt_oss(monkeypatch):
 def test_long_translation_is_sent_in_pieces_not_cut_at_1000(monkeypatch):
     from tilda import translate as tr
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     sent = []
 
     class R:
@@ -782,6 +802,7 @@ def test_long_translation_is_sent_in_pieces_not_cut_at_1000(monkeypatch):
 def test_sarvam_timeout_falls_to_groq_for_translate_and_chat(monkeypatch):
     from tilda import talk, translate as tr
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
 
     def fake(url, **kw):
@@ -1080,6 +1101,7 @@ def test_summary_keeps_every_part_of_a_very_long_talk(monkeypatch):
 def test_talk_stream_falls_back_when_sarvam_times_out(monkeypatch):
     from tilda import talk
     monkeypatch.setenv("SARVAM_API_KEY", "k")
+    _sarvam_granted(monkeypatch)
     def slow(*a, **k):
         raise talk.requests.Timeout("slow")
     monkeypatch.setattr(talk.requests, "post", slow)

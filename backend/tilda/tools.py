@@ -12,7 +12,7 @@ from fractions import Fraction
 
 import requests
 
-from . import groq
+from . import demo, groq
 
 UA = {"User-Agent": "TildaHackathon/1.0 (voice assistant demo)"}
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -197,7 +197,7 @@ def llm_json(system: str, user: str) -> dict:
             return _first_json(groq.chat(msgs, max_tokens=300, temperature=0, json_mode=True, timeout=15))
         except (groq.GroqError, ToolError):
             pass
-    skey = os.environ.get("SARVAM_API_KEY")
+    skey = demo.sarvam_key()
     if skey:
         try:
             r = requests.post(SARVAM_CHAT, headers={"api-subscription-key": skey},
@@ -515,8 +515,8 @@ def read_image(image_b64: str, lang_name: str, lang: str = "en-IN") -> dict:
 
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=3) as ex:  # translation, the one-line fact, and the web overview all run together
-        f_facts = ex.submit(facts_in_lang)
-        f_overview = ex.submit(overview, original, lang_name)  # no-op (empty, fast) unless the label has a price/nutrition/dosage to check
+        f_facts = demo.submit(ex, facts_in_lang)
+        f_overview = demo.submit(ex, overview, original, lang_name)  # no-op (empty, fast) unless the label has a price/nutrition/dosage to check
         if original and (not lang.startswith("en") or sum(c.isascii() for c in original) < 0.9 * len(original)):
             text = _faithful(original, lang, lang_name)
             if not text and not lang.startswith("en"):
@@ -660,7 +660,7 @@ def _llm_text(msgs, max_tokens=900, temperature=0.2) -> str:
             return groq.chat(msgs, max_tokens=max_tokens, temperature=temperature, timeout=40)
         except groq.GroqError:
             pass
-    skey = os.environ.get("SARVAM_API_KEY")
+    skey = demo.sarvam_key()
     if skey:
         try:
             r = requests.post(SARVAM_CHAT, headers={"api-subscription-key": skey}, timeout=50,

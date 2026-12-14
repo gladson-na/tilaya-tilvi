@@ -7,7 +7,7 @@ import os
 
 import requests
 
-from . import groq
+from . import demo, groq
 
 URL = "https://api.sarvam.ai/translate"
 # Sarvam covers the 22 official languages plus English. The neighbour-country languages are NOT covered.
@@ -73,7 +73,7 @@ def sarvam_translate(text: str, source: str, target: str, api_key: str | None = 
         raise TranslateError(f"translation to {target} is not supported yet")
     if source != "auto" and source not in SUPPORTED:
         raise TranslateError(f"translation from {source} is not supported yet")
-    key = api_key or os.environ.get("SARVAM_API_KEY")
+    key = api_key or demo.sarvam_key()
     if not key:
         raise TranslateError("no SARVAM_API_KEY")
     model = "mayura:v1" if source == "auto" else "sarvam-translate:v1"
@@ -131,7 +131,7 @@ def transliterate(text: str, source: str, target: str, api_key: str | None = Non
     text = (text or "").strip()
     if not text:
         return ""
-    key = api_key or os.environ.get("SARVAM_API_KEY")
+    key = api_key or demo.sarvam_key()
     err = "no SARVAM_API_KEY"
     if key and target in SUPPORTED:
         try:

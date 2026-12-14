@@ -38,17 +38,19 @@ class SarvamEngine(Engine):
     url = "https://api.sarvam.ai/speech-to-text"
 
     def __init__(self, api_key: str | None = None, model: str = "saaras:v3", mode: str = "codemix"):  # mode "translit" = Roman letters
-        self.api_key = api_key or os.environ.get("SARVAM_API_KEY")
+        self.api_key = api_key  # None: use the key only when this request holds a valid demo code
         self.model, self.mode = model, mode
 
     def transcribe(self, wav_path, lang):
-        if not self.api_key:
-            raise EngineError("no SARVAM_API_KEY")
+        from . import demo
+        key = self.api_key or demo.sarvam_key(charge=None)
+        if not key:
+            raise EngineError("no Sarvam access for this request")
         import requests
         with open(wav_path, "rb") as f:
             r = requests.post(
                 self.url,
-                headers={"api-subscription-key": self.api_key},
+                headers={"api-subscription-key": key},
                 files={"file": ("audio.wav", f, "audio/wav")},
                 data={"model": self.model, "mode": self.mode, "language_code": lang},
                 timeout=30,
@@ -56,6 +58,8 @@ class SarvamEngine(Engine):
         if r.status_code != 200:
             raise EngineError(f"sarvam http {r.status_code}: {r.text[:240]}")
         j = r.json()
+        if not self.api_key:
+            demo.charge(demo.wav_seconds(wav_path))  # the demo code pays for the audio, after it has been done
         return Result(j.get("transcript", ""), self.name, language=j.get("language_code"))
 
 

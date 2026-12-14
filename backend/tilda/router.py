@@ -1,4 +1,5 @@
 """Fallback router: try engines in order; on error, timeout or empty text, go to the next."""
+from . import demo
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
 
 from .engines import Engine, Result, default_chain
@@ -21,7 +22,7 @@ def transcribe(wav_path: str, lang: str, chain: list[Engine] | None = None, time
             attempts.append((eng.name, "skipped: language not supported"))
             continue
         args = (wav_path, lang, hints) if (hints and getattr(eng, "accepts_hints", False)) else (wav_path, lang)
-        fut = _pool.submit(eng.transcribe, *args)
+        fut = demo.submit(_pool, eng.transcribe, *args)
         try:
             res: Result = fut.result(timeout=timeout)
         except FutTimeout:
