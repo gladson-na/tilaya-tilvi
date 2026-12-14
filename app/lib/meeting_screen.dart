@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -66,6 +68,9 @@ class MeetingScreen extends StatefulWidget {
 class _MeetingScreenState extends State<MeetingScreen> {
   final _mic = Mic(clean: false);
   final _segs = <(int?, String)>[];
+  final _files = <String>[]; // the saved audio of each line, same order as _segs; played on tap, so no new voice is made
+  final _player = AudioPlayer();
+  final _recs = <TapGestureRecognizer>[];
   final _session = 'meeting-${DateTime.now().microsecondsSinceEpoch}';
   Timer? _tick;
   bool _recording = false;
@@ -84,6 +89,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    for (final r in _recs) {
+      r.dispose();
+    }
+    _player.dispose();
     super.dispose();
   }
 
@@ -128,11 +137,22 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Future<void> _transcribe(Uint8List wav) async {
     if (wav.isEmpty) return;
     try {
+      // Keep this piece's audio (compressed, already Opus) so tapping a line plays the real voice again.
+      final dir = await _meetingDir();
+      final file = '${dir.path}/$_session-${DateTime.now().microsecondsSinceEpoch}.${_mic.ext}';
+      await File(file).writeAsBytes(wav);
       final j = await Api.transcribe(wav, 'auto', widget.style.myLangs.toList(),
           fast: true, ext: _mic.ext, session: _session);
       final text = (j['text'] ?? '').toString().trim();
       final speaker = j['speaker'];
-      if (text.isNotEmpty && mounted) setState(() => _segs.add((speaker is int ? speaker : null, text)));
+      if (text.isNotEmpty && mounted) {
+        setState(() {
+          _segs.add((speaker is int ? speaker : null, text));
+          _files.add(file);
+        });
+      } else {
+        await File(file).delete();
+      }
     } catch (_) {
       if (mounted) setState(() => _status = 'Could not reach the server for that part.');
     }
@@ -144,18 +164,26 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (_recording) await _pause();
     _done = true;
     _tick?.cancel();
-    final dir = await getApplicationDocumentsDirectory();
-    final folder = Directory('${dir.path}/meetings')..createSync(recursive: true);
-    final file = File('${folder.path}/${DateTime.now().millisecondsSinceEpoch}.txt');
+    final folder = await _meetingDir();
+    final file = File('${folder.path}/$_session.txt');
     await file.writeAsString(_plain());
     if (mounted) setState(() => _status = '$message ${file.path}');
   }
 
-  /// Cancel: throw the whole meeting away.
+  Future<Directory> _meetingDir() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return Directory('${dir.path}/meetings')..createSync(recursive: true);
+  }
+
+  /// Cancel: throw the whole meeting away, audio included.
   Future<void> _cancel() async {
     _done = true;
     _tick?.cancel();
     if (_recording) await _mic.stop();
+    for (final f in _files) {
+      await File(f).delete();
+    }
+    _files.clear();
     _segs.clear();
     if (mounted) Navigator.of(context).pop();
   }
@@ -174,8 +202,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
   List<TextSpan> _spans() {
     final order = _order();
     final out = <TextSpan>[];
+    for (final r in _recs) {
+      r.dispose();
+    }
+    _recs.clear();
     int? last;
-    for (final s in _segs) {
+    for (var i = 0; i < _segs.length; i++) {
+      final s = _segs[i];
       final sp = s.$1;
       if (order.length > 1 && sp != null && sp != last) {
         out.add(TextSpan(
@@ -185,7 +218,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
       }
       last = sp;
       final colored = order.length > 1 && sp != null;
+      final rec = TapGestureRecognizer()..onTap = () => _play(i);
+      _recs.add(rec);
       out.add(TextSpan(
+        recognizer: rec,
         text: '${s.$2} ',
         style: TextStyle(
           color: colored ? _speakerColors[sp! % _speakerColors.length] : kInk,
@@ -196,6 +232,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
       ));
     }
     return out;
+  }
+
+  /// Tapping a line plays its saved audio; nothing is generated, so no credits are used.
+  Future<void> _play(int i) async {
+    if (i >= _files.length) return;
+    await _player.stop();
+    await _player.play(DeviceFileSource(_files[i]));
   }
 
   String _mmss(int s) => '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
