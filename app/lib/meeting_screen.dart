@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'api.dart';
 import 'personal_style.dart';
+import 'speaker_gender.dart';
 import 'widgets.dart';
 
 /// Meeting mode (Windows, and any phone that opens it): press the meeting shortcut, pick audio or video,
@@ -145,6 +146,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
           fast: true, ext: _mic.ext, session: _session);
       final text = (j['text'] ?? '').toString().trim();
       final speaker = j['speaker'];
+      noteSpeakerWords(speaker is int ? speaker : null, text);
       if (text.isNotEmpty && mounted) {
         setState(() {
           _segs.add((speaker is int ? speaker : null, text));
