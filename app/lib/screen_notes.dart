@@ -430,8 +430,8 @@ class _NotesScreenState extends State<NotesScreen> {
       builder: (c) => AlertDialog(
         title: Text(tr('Starting to record')),
         content: Text(
-          tr('We\'re recording this conversation to keep a record of it for future use. ')
-          'If this is a call, say that out loud now so everyone on the line has heard it.',
+          tr('We\'re recording this conversation to keep a record of it for future use. '
+          'If this is a call, say that out loud now so everyone on the line has heard it.'),
         ),
         actions: [
           TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel')))),
