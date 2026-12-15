@@ -28,6 +28,7 @@ class PersonalStyle {
   double trainedSeconds = 0; // reviewed speech collected so far
   List<double>? voiceprint; // this person's own voice fingerprint, kept only here - never stored by the server
   bool codeAsked = false; // the first-open question about a demo code has been answered (either way)
+  String uiLang = 'en'; // buttons and text language, changed only by hand
   String demoCode = ''; // a buyer's demo code: the only way this copy reaches the paid Sarvam engine
   String deviceId = ''; // random, made once on first run; lets the admin dashboard count distinct users without any login
   File? _file;
@@ -85,6 +86,7 @@ class PersonalStyle {
       if (j['meaningLang'] is String) meaningLang = j['meaningLang'] as String;
       trainedSeconds = ((j['trainedSeconds'] ?? 0) as num).toDouble();
       if (j['deviceId'] is String) deviceId = j['deviceId'] as String;
+      if (j['uiLang'] is String) uiLang = j['uiLang'] as String;
       if (j['demoCode'] is String) demoCode = j['demoCode'] as String;
       codeAsked = j['codeAsked'] == true;
       if (j['voiceprint'] is List) voiceprint = (j['voiceprint'] as List).map((e) => (e as num).toDouble()).toList();
@@ -119,6 +121,7 @@ class PersonalStyle {
           'meaningLang': meaningLang,
           'trainedSeconds': trainedSeconds,
           'deviceId': deviceId,
+          'uiLang': uiLang,
           'demoCode': demoCode,
           'codeAsked': codeAsked,
           if (voiceprint != null) 'voiceprint': voiceprint,

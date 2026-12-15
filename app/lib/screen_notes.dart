@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'personal_style.dart';
 import 'screen_saved.dart';
 import 'store.dart';
@@ -427,14 +428,14 @@ class _NotesScreenState extends State<NotesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Starting to record'),
-        content: const Text(
-          'We\'re recording this conversation to keep a record of it for future use. '
+        title: Text(tr('Starting to record')),
+        content: Text(
+          tr('We\'re recording this conversation to keep a record of it for future use. ')
           'If this is a call, say that out loud now so everyone on the line has heard it.',
         ),
         actions: [
-          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel'))),
-          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Start recording'))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel')))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Start recording')))),
         ],
       ),
     );
@@ -445,11 +446,11 @@ class _NotesScreenState extends State<NotesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete this recording?'),
-        content: const Text('Nothing will be kept.'),
+        title: Text(tr('Delete this recording?')),
+        content: Text(tr('Nothing will be kept.')),
         actions: [
-          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep recording'))),
-          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete'))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Keep recording')))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Delete')))),
         ],
       ),
     );
@@ -520,7 +521,7 @@ class _NotesScreenState extends State<NotesScreen> {
             value: value.isEmpty || !kLangs.containsKey(value) ? '' : value,
             style: const TextStyle(color: kPrimary, fontSize: 17, fontWeight: FontWeight.w700),
             items: [
-              const DropdownMenuItem(value: '', child: Text('Off', style: TextStyle(color: kSub))),
+              DropdownMenuItem(value: '', child: Text(tr('Off'), style: TextStyle(color: kSub))),
               for (final e in kLangs.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
             ],
             onChanged: (v) => f(v ?? ''),
@@ -534,7 +535,7 @@ class _NotesScreenState extends State<NotesScreen> {
     if (!tabs.any((t) => t.$1 == _tab)) _tab = 0;
     return Scaffold(
       backgroundColor: kNavy,
-      appBar: AppBar(title: const Text('Notes'), actions: [TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen()))))]),
+      appBar: AppBar(title: Text(tr('Notes')), actions: [TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen()))))]),
       body: GlowFrame(
         on: _on,
         quiet: _quiet,
@@ -546,8 +547,8 @@ class _NotesScreenState extends State<NotesScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('Video meeting mode'), selected: _mode == NoteMode.video, onSelected: (_) => _set(() => _mode = NoteMode.video)),
-                    ChoiceChip(label: const Text('Audio/in-person mode'), selected: _mode == NoteMode.audio, onSelected: (_) => _set(() => _mode = NoteMode.audio)),
+                    ChoiceChip(label: Text(tr('Video meeting mode')), selected: _mode == NoteMode.video, onSelected: (_) => _set(() => _mode = NoteMode.video)),
+                    ChoiceChip(label: Text(tr('Audio/in-person mode')), selected: _mode == NoteMode.audio, onSelected: (_) => _set(() => _mode = NoteMode.audio)),
                   ]),
                 ),
               Container(
@@ -593,7 +594,7 @@ class _NotesScreenState extends State<NotesScreen> {
               TilayaStatus(text: _status, icon: _summarising ? Icons.hourglass_top : Icons.notes),
               const SizedBox(height: 8),
               if (!_on && !_summarising && _spoken.trim().length >= 20 && _summary.isEmpty)
-                TapScale(child: TextButton.icon(onPressed: _makeSummary, icon: const Icon(Icons.auto_awesome), label: const Text('Make summary'))),
+                TapScale(child: TextButton.icon(onPressed: _makeSummary, icon: const Icon(Icons.auto_awesome), label: Text(tr('Make summary')))),
               if (_on)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -611,7 +612,7 @@ class _NotesScreenState extends State<NotesScreen> {
                       child: TapScale(child: OutlinedButton.icon(
                         onPressed: _confirmCancel,
                         icon: const Icon(Icons.close),
-                        label: const Text('Cancel', style: TextStyle(fontSize: 17)),
+                        label: Text(tr('Cancel'), style: TextStyle(fontSize: 17)),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: const Color(0xFFB3261E)),
                       )),
                     ),
@@ -621,7 +622,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 TapScale(child: OutlinedButton.icon(
                   onPressed: _toBackground,
                   icon: const Icon(Icons.ondemand_video),
-                  label: const Text('Go watch my video (notes keep running)'),
+                  label: Text(tr('Go watch my video (notes keep running)')),
                 )),
               const SizedBox(height: 8),
               Row(children: [

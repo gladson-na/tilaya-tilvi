@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'l10n.dart';
 import 'personal_style.dart';
 import 'widgets.dart';
 
@@ -42,11 +43,11 @@ class _DemoCodeScreenState extends State<DemoCodeScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Do you have a demo code?',
+              Text(tr('Do you have a demo code?'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: kInk)),
               const SizedBox(height: 12),
-              const Text('Only people with a code get the full speech engine. Everyone else can use Tilaya too.',
+              Text(tr('Only people with a code get the full speech engine. Everyone else can use Tilaya too.'),
                   textAlign: TextAlign.center, style: TextStyle(color: kSub)),
               const SizedBox(height: 32),
               if (_enter) ...[
@@ -58,14 +59,14 @@ class _DemoCodeScreenState extends State<DemoCodeScreen> {
                 const SizedBox(height: 16),
                 TapScale(child: FilledButton(
                   onPressed: () => _finish(_code.text.trim()),
-                  child: const Padding(padding: EdgeInsets.all(12), child: Text('Continue')),
+                  child: Padding(padding: EdgeInsets.all(12), child: Text(tr('Continue'))),
                 )),
                 const SizedBox(height: 8),
-                TextButton(onPressed: () => setState(() => _enter = false), child: const Text('Back')),
+                TextButton(onPressed: () => setState(() => _enter = false), child: Text(tr('Back'))),
               ] else ...[
                 TapScale(child: FilledButton(
                   onPressed: () => setState(() => _enter = true),
-                  child: const Padding(padding: EdgeInsets.all(12), child: Text('Yes, I have a code')),
+                  child: Padding(padding: EdgeInsets.all(12), child: Text(tr('Yes, I have a code'))),
                 )),
                 const SizedBox(height: 12),
                 TapScale(child: OutlinedButton(

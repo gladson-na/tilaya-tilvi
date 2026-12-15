@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'live_stt.dart';
 import 'personal_style.dart';
 import 'widgets.dart';
@@ -406,12 +407,12 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
                     ? TapScale(child: IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back'))
                     : const SizedBox(height: 48),
               ),
-              const Expanded(
-                child: Text('Voice setup', textAlign: TextAlign.center, style: TextStyle(color: kInk, fontSize: 20, fontWeight: FontWeight.w600)),
+              Expanded(
+                child: Text(tr('Voice setup'), textAlign: TextAlign.center, style: TextStyle(color: kInk, fontSize: 20, fontWeight: FontWeight.w600)),
               ),
               SizedBox(
                 width: 64,
-                child: TapScale(child: TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w600)))),
+                child: TapScale(child: TextButton(onPressed: _finish, child: Text(tr('Skip'), style: TextStyle(color: kPrimary, fontSize: 18, fontWeight: FontWeight.w600)))),
               ),
             ]),
           ),
@@ -421,9 +422,9 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               child: Column(children: [
                 const TilayaMark(size: 48),
                 const SizedBox(height: 12),
-                const Text('Say hello to Tilaya', textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+                Text(tr('Say hello to Tilaya'), textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
                 const SizedBox(height: 4),
-                const Text('Tap a phrase, then tap the mic and say it three times.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
+                Text(tr('Tap a phrase, then tap the mic and say it three times.'), textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
                 const SizedBox(height: 14),
                 for (final k in _rows) _pill(k),
                 const SizedBox(height: 4),
@@ -441,12 +442,12 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: TapScale(child: FilledButton(onPressed: _ready ? _finish : null, child: const Text('Done', style: TextStyle(fontSize: 20)))),
+                child: TapScale(child: FilledButton(onPressed: _ready ? _finish : null, child: Text(tr('Done'), style: TextStyle(fontSize: 20)))),
               ),
               if (!_ready)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 4),
-                  child: Text('Complete 3 recordings to continue', style: TextStyle(color: kSub, fontSize: 14)),
+                  child: Text(tr('Complete 3 recordings to continue'), style: TextStyle(color: kSub, fontSize: 14)),
                 ),
             ]),
           ),
@@ -514,7 +515,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
           child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(6)), child: LinearProgressIndicator(minHeight: 10, color: kPrimary, backgroundColor: Color(0xFFDADFDD))),
         ),
         const SizedBox(height: 8),
-        const Text('Checking what I heard…', style: TextStyle(color: kPrimary, fontSize: 19, fontWeight: FontWeight.w700)),
+        Text(tr('Checking what I heard…'), style: TextStyle(color: kPrimary, fontSize: 19, fontWeight: FontWeight.w700)),
       ]);
     } else if (_listening) {
       top = Column(children: [
@@ -541,10 +542,10 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         Text(_note, textAlign: TextAlign.center, style: TextStyle(color: _noteBad ? _red : kPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
         if (_heard.isNotEmpty && _noteBad) Text('Phone heard: “$_heard”', textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 15)),
         if (_misses >= 1 && _heard.trim().isNotEmpty)
-          TapScale(child: TextButton(onPressed: _useHeard, child: const Text('That was me', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
+          TapScale(child: TextButton(onPressed: _useHeard, child: Text(tr('That was me'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
       ]);
     } else {
-      top = const Text('Pick a phrase, then tap the mic.', textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 17));
+      top = Text(tr('Pick a phrase, then tap the mic.'), textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 17));
     }
     return ConstrainedBox(constraints: const BoxConstraints(minHeight: 88), child: Center(child: top));
   }

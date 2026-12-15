@@ -8,6 +8,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'personal_style.dart';
 import 'callwords.dart';
 import 'live_stt.dart';
@@ -461,7 +462,7 @@ class _TalkScreenState extends State<TalkScreen> {
     final showLive = _live.isNotEmpty;
     return Scaffold(
       backgroundColor: kNavy,
-      appBar: AppBar(title: const Text('Talk to Tilaya')),
+      appBar: AppBar(title:  Text(tr('Talk to Tilaya'))),
       body: TilayaBody(
         child: Column(children: [
           Padding(
@@ -523,8 +524,8 @@ class _TalkScreenState extends State<TalkScreen> {
                     child: Text(_fbText, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kSub)),
                   ),
                 Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  TapScale(child: TextButton(onPressed: () => _set(() => _fbKind = null), child: const Text('Not now'))),
-                  TapScale(child: FilledButton(onPressed: _sendFeedback, child: const Text('Send'))),
+                  TapScale(child: TextButton(onPressed: () => _set(() => _fbKind = null), child:  Text(tr('Not now')))),
+                  TapScale(child: FilledButton(onPressed: _sendFeedback, child:  Text(tr('Send')))),
                 ]),
               ]),
             ),

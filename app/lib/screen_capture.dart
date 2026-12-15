@@ -9,6 +9,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'live_stt.dart';
 import 'personal_style.dart';
 import 'screen_saved.dart';
@@ -477,7 +478,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
         child: Center(child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-          child: const Text('Hold steady and frame the words', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15)),
+          child: Text(tr('Hold steady and frame the words'), textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15)),
         )),
       ),
     ]);
@@ -501,7 +502,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                     const SizedBox(height: 8),
                     SelectableText(qa[1], style: const TextStyle(color: kInk, fontSize: 21, height: 1.35, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
-                    const Text('From the web. Prices and details can change.', style: TextStyle(color: kSub, fontSize: 14)),
+                    Text(tr('From the web. Prices and details can change.'), style: TextStyle(color: kSub, fontSize: 14)),
                   ]),
                 ),
               if (_asking || _asked.isNotEmpty)
@@ -515,13 +516,13 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
               if (_orb == OrbState.reading) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
               if (_text.isNotEmpty && _paras.length < 3) SelectableText(_text, style: const TextStyle(color: kInk, fontSize: 28, height: 1.35, fontWeight: FontWeight.w700)),
               if (_paras.length >= 3) ...[
-                const Text('This is a long page. What do you want to hear?', style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w800, height: 1.25)),
+                Text(tr('This is a long page. What do you want to hear?'), style: TextStyle(color: kInk, fontSize: 22, fontWeight: FontWeight.w800, height: 1.25)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  ActionChip(label: const Text('Read it all', style: TextStyle(fontSize: 17)), onPressed: () => _sayParts(_paras, mark: 0)),
-                  ActionChip(label: const Text('Headline', style: TextStyle(fontSize: 17)), onPressed: () => _sayParts([_paras.first], mark: 0)),
-                  ActionChip(label: const Text('Short summary', style: TextStyle(fontSize: 17)), onPressed: _summarise),
-                  ActionChip(avatar: const Icon(Icons.stop, size: 18), label: const Text('Stop', style: TextStyle(fontSize: 17)), onPressed: () {
+                  ActionChip(label: Text(tr('Read it all'), style: TextStyle(fontSize: 17)), onPressed: () => _sayParts(_paras, mark: 0)),
+                  ActionChip(label: Text(tr('Headline'), style: TextStyle(fontSize: 17)), onPressed: () => _sayParts([_paras.first], mark: 0)),
+                  ActionChip(label: Text(tr('Short summary'), style: TextStyle(fontSize: 17)), onPressed: _summarise),
+                  ActionChip(avatar: const Icon(Icons.stop, size: 18), label: Text(tr('Stop'), style: TextStyle(fontSize: 17)), onPressed: () {
                     _rg++;
                     _player.stop();
                     _tts.stop();
@@ -529,7 +530,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                   }),
                 ]),
                 const SizedBox(height: 12),
-                const Text('Or tap a paragraph:', style: TextStyle(color: kSub, fontSize: 15)),
+                Text(tr('Or tap a paragraph:'), style: TextStyle(color: kSub, fontSize: 15)),
                 const SizedBox(height: 6),
                 for (var i = 0; i < _paras.length; i++)
                   Padding(
@@ -566,7 +567,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(14)),
-                  child: const Text('Small print can be misread. Check important names and numbers against the original.', style: TextStyle(color: kInk, fontSize: 15, height: 1.35)),
+                  child: Text(tr('Small print can be misread. Check important names and numbers against the original.'), style: TextStyle(color: kInk, fontSize: 15, height: 1.35)),
                 ),
               ],
             ]),
@@ -580,7 +581,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        title: const Text('Capture'),
+        title: Text(tr('Capture')),
         actions: [
           if (!showing && _cam != null) TapScale(child: IconButton(icon: Icon(_flash ? Icons.flash_on : Icons.flash_off), tooltip: 'Light', onPressed: _toggleFlash)),
           TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen())))),
@@ -600,7 +601,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                       child: TapScale(child: FilledButton.icon(
                         onPressed: _busy ? null : _again,
                         icon: const Icon(Icons.photo_camera, size: 28),
-                        label: const Text('New photo', style: TextStyle(fontSize: 20)),
+                        label: Text(tr('New photo'), style: TextStyle(fontSize: 20)),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
                       )),
                     ),
@@ -624,7 +625,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                 : FilledButton.icon(
                     onPressed: _cam?.value.isInitialized == true && !_busy ? _shoot : null,
                     icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Take photo'),
+                    label: Text(tr('Take photo')),
                   ),
           ),
         ]),

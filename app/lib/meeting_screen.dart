@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'personal_style.dart';
 import 'speaker_gender.dart';
 import 'widgets.dart';
@@ -27,19 +28,19 @@ Future<void> showMeetingSetup(BuildContext context, PersonalStyle style) async {
     context: context,
     builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
       return AlertDialog(
-        title: const Text('Start a meeting'),
+        title: Text(tr('Start a meeting')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            ChoiceChip(label: const Text('Audio (in person)'), selected: !video, onSelected: (_) => set(() => video = false)),
+            ChoiceChip(label: Text(tr('Audio (in person)')), selected: !video, onSelected: (_) => set(() => video = false)),
             const SizedBox(width: 8),
-            ChoiceChip(label: const Text('Video (Zoom, YouTube)'), selected: video, onSelected: (_) => set(() => video = true)),
+            ChoiceChip(label: Text(tr('Video (Zoom, YouTube)')), selected: video, onSelected: (_) => set(() => video = true)),
           ]),
           const SizedBox(height: 16),
           Text('Length: ${minutes.round()} min', style: const TextStyle(color: kSub)),
           Slider(value: minutes, min: 0, max: 180, divisions: 180, label: '${minutes.round()} min', onChanged: (v) => set(() => minutes = v < 1 ? 1 : v)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               Navigator.pop(ctx);
@@ -48,7 +49,7 @@ Future<void> showMeetingSetup(BuildContext context, PersonalStyle style) async {
                 builder: (_) => MeetingScreen(style: style, video: video, capSeconds: (minutes * 60).round()),
               ));
             },
-            child: const Text('Start'),
+            child: Text(tr('Start')),
           ),
         ],
       );
@@ -283,7 +284,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   child: SingleChildScrollView(
                     reverse: true,
                     child: _segs.isEmpty
-                        ? const Text('Your transcript will appear here.', style: TextStyle(color: kSub))
+                        ?  Text(tr('Your transcript will appear here.'), style: TextStyle(color: kSub))
                         : SelectableText.rich(TextSpan(children: _spans())),
                   ),
                 ),
@@ -305,7 +306,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     IconButton(tooltip: 'Stop and save', onPressed: () => _finish('Saved.'), icon: const Icon(Icons.stop)),
                     IconButton(tooltip: 'Cancel and discard', onPressed: _cancel, icon: const Icon(Icons.close)),
                   ] else
-                    FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+                    FilledButton(onPressed: () => Navigator.of(context).pop(), child:  Text(tr('Close'))),
                   const Spacer(),
                   Text('${_mmss(left)} left', style: const TextStyle(color: kSub)),
                 ]),

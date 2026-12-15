@@ -5,6 +5,7 @@ import 'api.dart';
 import 'personal_style.dart';
 import 'screen_saved.dart';
 import 'widgets.dart';
+import 'l10n.dart';
 
 /// First run: which languages do you speak? Nothing is ticked for you.
 class SetupScreen extends StatefulWidget {
@@ -58,9 +59,11 @@ class _SetupScreenState extends State<SetupScreen> {
                 const SizedBox(height: 4),
               const TilayaMark(size: 48),
               const SizedBox(height: 12),
-              const Text('Speak your language', style: TextStyle(color: kInk, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
+              Text(tr('Speak your language'), style: TextStyle(color: kInk, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
               const SizedBox(height: 4),
-              const Text('Choose all that you use. You can change this later.', style: TextStyle(color: kSub, fontSize: 16)),
+              Text(tr('Choose all that you use. You can change this later.'), style: TextStyle(color: kSub, fontSize: 16)),
+              const SizedBox(height: 10),
+              UiLangPicker(style: widget.style),
               const SizedBox(height: 14),
               Expanded(
                 child: SingleChildScrollView(
@@ -76,7 +79,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text('Write my notes in', style: TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(tr('Write my notes in'), style: TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700)),
               DropdownButton<String>(
                 isExpanded: true,
                 dropdownColor: Colors.white,
@@ -138,8 +141,8 @@ class _UpdateBannerState extends State<_UpdateBanner> {
             child: Row(children: [
               const Icon(Icons.system_update, color: kPrimary, size: 22),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text('A new version of Tilaya is ready. Tap to update.',
+              Expanded(
+                child: Text(tr('A new version of Tilaya is ready. Tap to update.'),
                     style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 14)),
               ),
               TapScale(child: IconButton(
@@ -172,8 +175,8 @@ class HomeScreen extends StatelessWidget {
                 Row(children: [
                   const TilayaMark(),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Tilaya', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(tr('Tilaya'), style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).push(
@@ -188,7 +191,7 @@ class HomeScreen extends StatelessWidget {
                 const _UpdateBanner(),
                 Semantics(
                   header: true,
-                  child: const Text('What can I help with?', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+                  child: Text(tr('What can I help with?'), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
                 ),
                 const SizedBox(height: 16),
                 TildaCard(
@@ -196,14 +199,14 @@ class HomeScreen extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const Align(alignment: Alignment.centerLeft, child: TildaOrb(state: OrbState.idle, size: 106)),
                     const SizedBox(height: 6),
-                    const Text('Talk to Tilaya', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-                    const Text('Ask a question in your own language.', style: TextStyle(color: kSub)),
+                    Text(tr('Talk to Tilaya'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text(tr('Ask a question in your own language.'), style: TextStyle(color: kSub)),
                     const SizedBox(height: 16),
-                    FilledButton.icon(onPressed: onTalk, icon: const Icon(Icons.mic), label: const Text('Start talking')),
+                    FilledButton.icon(onPressed: onTalk, icon: const Icon(Icons.mic), label: Text(tr('Start talking'))),
                   ]),
                 ),
                 const SizedBox(height: 24),
-                Semantics(header: true, child: const Text('Tools', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                Semantics(header: true, child: Text(tr('Tools'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
                 const SizedBox(height: 10),
                 _HomeTool(icon: Icons.photo_camera_outlined, title: 'Capture', description: 'Read text from a photo', onTap: onCapture),
                 _HomeTool(icon: Icons.notes, title: 'Take notes', description: 'Turn speech into notes', onTap: onNotes),

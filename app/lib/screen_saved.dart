@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'store.dart';
 import 'widgets.dart';
+import 'l10n.dart';
 
 /// Every note and every Capture photo, newest first, kept on this phone.
 class SavedScreen extends StatefulWidget {
@@ -36,11 +37,11 @@ class _SavedScreenState extends State<SavedScreen> {
     final items = Store.items;
     return Scaffold(
       backgroundColor: kNavy,
-      appBar: AppBar(title: const Text('Saved')),
+      appBar: AppBar(title: Text(tr('Saved'))),
       body: !_ready
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
                     child: TildaCard(
@@ -48,10 +49,10 @@ class _SavedScreenState extends State<SavedScreen> {
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.bookmark_border, color: kPrimary, size: 36),
                         SizedBox(height: 12),
-                        Text('Nothing saved yet', textAlign: TextAlign.center,
+                        Text(tr('Nothing saved yet'), textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
                         SizedBox(height: 4),
-                        Text('Your notes and Capture photos will appear here.',
+                        Text(tr('Your notes and Capture photos will appear here.'),
                             textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
                       ]),
                     ),
@@ -140,11 +141,11 @@ class _SavedDetailState extends State<SavedDetail> {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (c) => AlertDialog(
-                  title: const Text('Delete this?'),
-                  content: const Text('It will be removed from this phone.'),
+                  title: Text(tr('Delete this?')),
+                  content: Text(tr('It will be removed from this phone.')),
                   actions: [
-                    TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep'))),
-                    TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete'))),
+                    TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Keep')))),
+                    TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Delete')))),
                   ],
                 ),
               );

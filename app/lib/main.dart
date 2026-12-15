@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import 'l10n.dart';
 import 'live_stt.dart';
 import 'offline_asr.dart';
 import 'personal_style.dart';
@@ -258,6 +259,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!mounted) return;
       Api.deviceId = _style.deviceId;
       Api.demoCode = _style.demoCode;
+      initUiLang(_style.uiLang);
       if (Platform.isWindows) {
         unawaited(WinHotkey(_style, Mic(), onMeeting: () async {
           final ctx = kAppNav.currentContext;
@@ -290,11 +292,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final v = await showDialog<String>(
       context: ctx,
       builder: (d) => AlertDialog(
-        title: const Text('Demo code'),
+        title: Text(tr('Demo code')),
         content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Code from the owner')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -1119,37 +1121,48 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 TapScale(child: IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.arrow_back, color: kInk, size: 28), tooltip: 'Back')),
                 const TilayaMark(size: 32),
                 const SizedBox(width: 10),
-                const Text('Settings', style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800)),
+                Text(tr('Settings'), style: TextStyle(color: kInk, fontSize: 26, fontWeight: FontWeight.w800)),
               ]),
               section('YOU'),
+              TildaCard(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('App language'), style: TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(tr('Choose the language of the buttons and text.'), style: TextStyle(color: kSub, fontSize: 14)),
+                  const SizedBox(height: 10),
+                  UiLangPicker(style: _style),
+                ]),
+              ),
+              const SizedBox(height: 8),
               TildaCard(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Column(children: [
                   if (Platform.isWindows) ...[
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Hotkey'),
+                      title: Text(tr('Hotkey')),
                       subtitle: Text('Hold ${_style.hotKeys.map(hotkeyName).join(' + ')} to talk'),
                       trailing: TapScale(child: TextButton(
                         onPressed: () => pickHotkeys(ctx, _style, () async => setState(() {})),
-                        child: const Text('Change'),
+                        child: Text(tr('Change')),
                       )),
                     ),
                     const Divider(),
                   ],
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Demo code'),
+                    title: Text(tr('Demo code')),
                     subtitle: Text(_style.demoCode.isEmpty ? 'Only for buyer demos' : 'Set'),
                     trailing: TapScale(child: TextButton(
                       onPressed: () => _editDemoCode(ctx),
-                      child: const Text('Enter'),
+                      child: Text(tr('Enter')),
                     )),
                   ),
                   const Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('My languages'),
+                    title: Text(tr('My languages')),
                     subtitle: Text(_style.myLangs.map((c) => _targets[c] ?? c).join(', ')),
                     trailing: TapScale(child: TextButton(
                       onPressed: () {
@@ -1158,13 +1171,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         _style.setupDone = false;
                         setState(() {});
                       },
-                      child: const Text('Change'),
+                      child: Text(tr('Change')),
                     )),
                   ),
                   const Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('How I call Tilaya'),
+                    title: Text(tr('How I call Tilaya')),
                     subtitle: Text(_style.callWords.map(CallWords.label).join(', ')),
                     trailing: TapScale(child: TextButton(
                       onPressed: () {
@@ -1173,7 +1186,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         _style.callDone = false;
                         setState(() {});
                       },
-                      child: const Text('Change'),
+                      child: Text(tr('Change')),
                     )),
                   ),
                 ]),
@@ -1190,14 +1203,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       trailing: TapScale(child: TextButton(onPressed: () => _native.invokeMethod('settings'), child: Text(_nativeOn ? 'Manage' : 'Turn on'))),
                     ),
                     if (_nativeOn)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(bottom: 8),
-                        child: Text('Tip: if the bubble stops after a long time, open phone Settings, Apps, Tilaya, Battery, and choose Unrestricted. Some phones stop background apps to save battery.', style: TextStyle(color: kSub, fontSize: 14, height: 1.3)),
+                        child: Text(tr('Tip: if the bubble stops after a long time, open phone Settings, Apps, Tilaya, Battery, and choose Unrestricted. Some phones stop background apps to save battery.'), style: TextStyle(color: kSub, fontSize: 14, height: 1.3)),
                       ),
                     const Divider(),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Only show on text boxes'),
+                      title: Text(tr('Only show on text boxes')),
                       value: _autoBubble,
                       onChanged: (v) {
                         setSheet(() => _autoBubble = v);
@@ -1208,8 +1221,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     if (Platform.isAndroid) ...[
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Keep listening in the background'),
-                        subtitle: const Text('Say "Hey Tilaya" even when another app is on screen. Shows a notification and uses more battery. Off by default.'),
+                        title: Text(tr('Keep listening in the background')),
+                        subtitle: Text(tr('Say "Hey Tilaya" even when another app is on screen. Shows a notification and uses more battery. Off by default.')),
                         value: _style.bgListen,
                         onChanged: (v) async {
                           setSheet(() => _style.bgListen = v);
@@ -1221,8 +1234,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ],
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Type words as I say them'),
-                      subtitle: const Text('Uses the phone\'s own speech engine. Free.'),
+                      title: Text(tr('Type words as I say them')),
+                      subtitle: Text(tr('Uses the phone\'s own speech engine. Free.')),
                       value: _liveOn,
                       onChanged: (v) => setSheet(() => _liveOn = v),
                     ),
@@ -1236,8 +1249,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     const Divider(),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Read it back to me'),
-                      subtitle: const Text('Speaks the typed text so you can check it by ear.'),
+                      title: Text(tr('Read it back to me')),
+                      subtitle: Text(tr('Speaks the typed text so you can check it by ear.')),
                       value: _readBack,
                       onChanged: (v) => setSheet(() => _readBack = v),
                     ),
@@ -1249,8 +1262,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Slow internet mode'),
-                  subtitle: const Text('Sends less data and uses the phone\'s voice. Tilaya also turns it on by herself when the network is slow.'),
+                  title: Text(tr('Slow internet mode')),
+                  subtitle: Text(tr('Sends less data and uses the phone\'s voice. Tilaya also turns it on by herself when the network is slow.')),
                   value: Api.saver,
                   onChanged: (v) => setSheet(() => Api.saver = v),
                 ),
@@ -1261,7 +1274,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: Column(children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Use my word list as a hint'),
+                    title: Text(tr('Use my word list as a hint')),
                     subtitle: Text('Your own names and words help the engines. Sent with each recording only, never stored. ${_style.vocab.length} word(s).'),
                     value: _style.shareHints,
                     onChanged: (v) async {
@@ -1273,8 +1286,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const Divider(),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Learn my voice on this phone'),
-                    subtitle: const Text('Keeps the recordings you review, only on this phone.'),
+                    title: Text(tr('Learn my voice on this phone')),
+                    subtitle: Text(tr('Keeps the recordings you review, only on this phone.')),
                     value: _style.keepAudio,
                     onChanged: (v) async {
                       setSheet(() => _style.keepAudio = v);
@@ -1294,7 +1307,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         });
                         if (ctx.mounted) Navigator.pop(ctx);
                       },
-                      child: const Text('Forget everything learned about me'),
+                      child: Text(tr('Forget everything learned about me')),
                     )),
                   ),
                 ]),
@@ -1307,11 +1320,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   child: ExpansionTile(
                     tilePadding: EdgeInsets.zero,
                     childrenPadding: const EdgeInsets.only(bottom: 8),
-                    title: const Text('For testing'),
+                    title: Text(tr('For testing')),
                     children: [
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Remove Notes demo limit'),
+                        title: Text(tr('Remove Notes demo limit')),
                         subtitle: Text('Notes stops after ${Api.demoMinutes} minutes to protect the free credits. Turn this on for long recordings. It switches off again when the app restarts.'),
                         value: Api.noLimit,
                         onChanged: (v) => setSheet(() => Api.noLimit = v),
@@ -1327,14 +1340,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Test screen'),
-                        subtitle: const Text('The first version, for checking things.'),
+                        title: Text(tr('Test screen')),
+                        subtitle: Text(tr('The first version, for checking things.')),
                         trailing: TapScale(child: TextButton(
                           onPressed: () {
                             Navigator.pop(ctx);
                             _openClassic();
                           },
-                          child: const Text('Open'),
+                          child: Text(tr('Open')),
                         )),
                       ),
                     ],
@@ -1351,7 +1364,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// One screen, no scrolling: everything a screenshot needs is visible at once.
   Widget _classicBuild(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Dictation test'),
+          title: Text(tr('Dictation test')),
           actions: [SettingsGear(onPressed: _openSettings)],
         ),
         body: TilayaBody(
@@ -1411,9 +1424,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 )),
               ),
               if (!_style.firstDone)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('First time:\n1. Tap the gear and tick the languages you speak.\n2. Tap the green button and say "namaste tilaya", then one sentence.\n3. Your words appear in the box.\nThe other buttons show up after your first success.'),
+                  child: Text(tr('First time:\n1. Tap the gear and tick the languages you speak.\n2. Tap the green button and say "namaste tilaya", then one sentence.\n3. Your words appear in the box.\nThe other buttons show up after your first success.')),
                 ),
               if (_style.firstDone) ...[
               const SizedBox(height: 8),
@@ -1440,7 +1453,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             : 'Nothing new to learn from that edit.';
                       });
                     },
-                    child: const Text('Save my correction'),
+                    child: Text(tr('Save my correction')),
                   )),
                 ),
                 if (Platform.isAndroid) ...[
@@ -1460,7 +1473,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     isExpanded: true,
                     value: _source,
                     items: [
-                      const DropdownMenuItem(value: 'auto', child: Text('From: Auto-detect')),
+                      DropdownMenuItem(value: 'auto', child: Text(tr('From: Auto-detect'))),
                       for (final e in _targets.entries) DropdownMenuItem(value: e.key, child: Text('From: ${e.value}'))
                     ],
                     onChanged: (v) => setState(() => _source = v ?? _source),
@@ -1493,15 +1506,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ],
               const Divider(height: 8),
               Row(children: [
-                const Text('Status'),
+                Text(tr('Status')),
                 const Spacer(),
                 TapScale(child: TextButton.icon(
                   icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copy all'),
+                  label: Text(tr('Copy all')),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: _statusText()));
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in the chat.')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Copied. Paste it in the chat.'))));
                     }
                   },
                 )),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'personal_style.dart';
 import 'widgets.dart';
 
@@ -36,7 +37,7 @@ Future<void> showCaptureExplain(BuildContext context, PersonalStyle style, Uint8
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('What is this?'),
+      title: Text(tr('What is this?')),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -47,14 +48,14 @@ Future<void> showCaptureExplain(BuildContext context, PersonalStyle style, Uint8
               future: answer,
               builder: (c, snap) {
                 if (snap.connectionState != ConnectionState.done) {
-                  return const Row(children: [
+                  return Row(children: [
                     SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     SizedBox(width: 12),
-                    Text('Looking…'),
+                    Text(tr('Looking…')),
                   ]);
                 }
                 if (snap.hasError || (snap.data ?? '').isEmpty) {
-                  return const Text('I could not look at this just now. Please check the internet and try again.');
+                  return Text(tr('I could not look at this just now. Please check the internet and try again.'));
                 }
                 return SelectableText(snap.data!, style: const TextStyle(color: kInk, fontSize: 16, height: 1.4));
               },
@@ -68,9 +69,9 @@ Future<void> showCaptureExplain(BuildContext context, PersonalStyle style, Uint8
             final t = await answer.catchError((_) => '');
             if (t.isNotEmpty) await Clipboard.setData(ClipboardData(text: t));
           },
-          child: const Text('Copy'),
+          child: Text(tr('Copy')),
         ),
-        FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Close'))),
       ],
     ),
   );

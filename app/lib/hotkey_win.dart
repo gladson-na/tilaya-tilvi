@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'l10n.dart';
 import 'capture_explain.dart';
 import 'personal_style.dart';
 
@@ -107,10 +108,10 @@ Future<void> pickHotkeys(BuildContext context, PersonalStyle style, Future<void>
     context: context,
     builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
       return AlertDialog(
-        title: const Text('Hotkey: hold all of them to talk'),
+        title: Text(tr('Hotkey: hold all of them to talk')),
         content: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           for (var i = 0; i < keys.length; i++) ...[
-            if (i > 0) const Text('+'),
+            if (i > 0) Text(tr('+')),
             DropdownButton<int>(
               value: keys[i],
               items: [for (final e in kHotkeyCodes.entries) DropdownMenuItem(value: e.value, child: Text(e.key))],
@@ -121,7 +122,7 @@ Future<void> pickHotkeys(BuildContext context, PersonalStyle style, Future<void>
           if (keys.length > 2) IconButton(tooltip: 'Remove the last key', icon: const Icon(Icons.remove), onPressed: () => set(keys.removeLast)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () async {
               if (keys.toSet().length != keys.length) return; // the same key twice cannot be held twice
@@ -130,7 +131,7 @@ Future<void> pickHotkeys(BuildContext context, PersonalStyle style, Future<void>
               await onSaved();
               if (ctx.mounted) Navigator.pop(ctx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       );
