@@ -1223,3 +1223,29 @@ def test_revoked_device_is_refused_and_others_are_not(monkeypatch):
     assert r.status_code == 403
     assert "license has ended" in r.get_json()["error"]
     assert c.get("/status", headers={"X-Tilda-Device": "good-device"}).status_code == 200
+
+
+def test_describe_route_demo_and_missing_picture(monkeypatch):
+    import tilda.server as srv
+    c = srv.app.test_client()
+    assert c.post("/describe", json={"image": "x"}).status_code == 400
+    monkeypatch.setenv("TILDA_FAKE", "1")
+    assert c.post("/describe", json={"image": "A" * 200}).get_json()["text"]
+
+
+def test_describe_image_needs_key_and_sends_a_png_to_the_vision_model(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    try:
+        tools.describe_image("QUJD", "Hindi")
+        assert False
+    except tools.ToolError as e:
+        assert "key not set" in str(e)
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    seen = []
+
+    def fake(url, **kw):
+        seen.append(kw["json"])
+        return _GR(200, "यह एक सेटिंग्स विंडो है।")
+    monkeypatch.setattr(tools.requests, "post", fake)
+    assert tools.describe_image("QUJD", "Hindi")["text"].startswith("यह")
+    assert seen[0]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")

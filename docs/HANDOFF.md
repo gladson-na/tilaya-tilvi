@@ -37,3 +37,10 @@ Both sides add their reports at the bottom of this file, newest last.
 - Tilda is for sale. The Windows and Android versions must both be ready first.
 
 ## Reports (append below)
+
+### 2026-12-15 (chat Claude)
+- CI on 0899e3f: Android, Windows, backend tests, release passed. One emulator job (34) failed on a GitHub download rate limit (429), not on our code. 74c8af5 had an Android failure that 0899e3f then passed.
+- The earlier hotkey push is 8b73e80 (several shortcuts, Ctrl+Shift+Space meeting).
+- Hotkey picker now takes 2 to 5 keys; the native hook already handled any number. Adding keys to a held shortcut sends "cancel" (drops the audio) instead of "up".
+- New Win+Shift+Ctrl+S: native overlay (hotkey.cpp, GrabRegion) dims the screen, drag a box, raw pixels go to Dart, PNG goes to the new backend route POST /describe (Groq vision, answer in the person's first language). Dialog is app/lib/capture_explain.dart.
+- Not compiled or run on Windows yet. CI is the first check. Not tested by hand.

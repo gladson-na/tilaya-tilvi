@@ -174,6 +174,17 @@ class Api {
     return j;
   }
 
+  /// A picture (a dragged box of the screen), PNG as base64: what it shows, in plain words.
+  static Future<Map<String, dynamic>> describeImage(String imageB64, String lang) async {
+    final res = await http
+        .post(Uri.parse('$base/describe'),
+            headers: jsonHeaders, body: jsonEncode({'image': imageB64, 'lang': lang}))
+        .timeout(const Duration(seconds: 70));
+    final j = jsonDecode(res.body) as Map<String, dynamic>;
+    if (j['error'] != null) throw Exception('${j['error']}');
+    return j;
+  }
+
   /// Sarvam voice as audio bytes, or null if the server voice is not available.
   static Future<Uint8List?> speak(String text, String lang, {String? pan}) async {
     if (slow) return null; // slow internet: the phone's own voice, nothing to download

@@ -732,3 +732,23 @@ def _telegram(rec: dict, why: dict | None = None) -> bool:
         if why is not None:
             why["telegram"] = type(e).__name__
         return False
+
+
+def describe_image(image_b64: str, lang_name: str) -> dict:
+    """Says in plain words what a picture shows (a screen area, a chart, a photo), in lang_name. Returns {"text": ...}."""
+    if not os.environ.get("GROQ_API_KEY"):
+        raise ToolError("key not set: add GROQ_API_KEY to describe pictures")
+    prompt = (f"Explain in {lang_name} what this picture shows, for someone who cannot see it. Start with what it is, in one short sentence. "
+              "Then say the important details in a few short lines. If there is text, give its meaning, not every word. "
+              "Never invent anything you cannot see. Reply with plain text only.")
+    msgs = [{"role": "user", "content": [
+        {"type": "text", "text": prompt},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64," + image_b64}}]}]
+    try:
+        out = groq.chat(msgs, groq.VISION_MODELS, max_tokens=900, temperature=0.2, timeout=60)
+    except (groq.GroqError, ToolError) as e:
+        raise ToolError("could not look at the picture just now (" + str(e) + ")")
+    text = str(out or "").strip()
+    if not text:
+        raise ToolError("the picture came back with no answer")
+    return {"text": text}

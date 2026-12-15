@@ -382,6 +382,22 @@ def read_photo():
         return jsonify(error=str(e)), 502
 
 
+@app.post("/describe")
+def describe_picture():
+    """A picture (a screen area the person dragged a box around) in, a plain-words explanation out."""
+    j = jbody()
+    img, lang = str(j.get("image", "")), j.get("lang", "en-IN")
+    if len(img) < 100:
+        return jsonify(error="no picture received"), 400
+    if os.environ.get("TILDA_FAKE"):
+        return jsonify(text="(demo) A settings window with a few switches.")
+    from .translate import NAMES
+    try:
+        return jsonify(tools.describe_image(img, NAMES.get(lang, "English")))
+    except tools.ToolError as e:
+        return jsonify(error=str(e)), 502
+
+
 @app.post("/relabel")
 def relabel():
     """The label text already read, translated again into another language, paragraph by paragraph."""

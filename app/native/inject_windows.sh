@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run from the app folder after `flutter create --platforms=windows .`
-# Adds the two-key hold-to-talk hook and the typing channel to the Windows runner.
+# Adds the shortcut hook (up to 5 keys), the typing channel and the screen-box grab to the Windows runner.
 set -euo pipefail
 R=windows/runner
 cp native/windows/hotkey.h native/windows/hotkey.cpp "$R/"
