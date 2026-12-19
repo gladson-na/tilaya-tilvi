@@ -37,10 +37,9 @@ shot 00_launch
 adb shell input tap 384 1049; sleep 2; shot 00b_hindi_picked
 n=0
 # the Flutter pages expose no text to uiautomator, so walk the first-run pages with fixed taps at the bottom button
-for i in 1 2 3 4 5 6; do
-  adb shell input tap 540 2224; sleep 4; shotn step
-  adb shell input tap 540 2050; sleep 3
-done
+adb shell input tap 540 2224; sleep 4; shotn code
+adb shell input tap 540 1473; sleep 5; shotn signup
+adb shell input swipe 540 1700 540 900 300; sleep 2; shotn signup_scrolled
 r=$(tap '^Skip'); sleep 3; shotn after_skip
 for name in "Talk" "Capture" "notes" "Translate"; do
   r=$(tap "$name"); sleep 6; shotn "$name"
