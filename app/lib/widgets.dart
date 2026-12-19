@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 // Tilaya's look: calm and light, one deep teal, soft mint cards, large plain text.
 const kBg = Color(0xFFF6FAF8); // page
@@ -31,6 +32,11 @@ ThemeData tildaTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: _EaseTransitions(),
+      TargetPlatform.windows: _EaseTransitions(),
+      TargetPlatform.iOS: _EaseTransitions(),
+    }),
     colorScheme: scheme,
     scaffoldBackgroundColor: kBg,
     canvasColor: kBg,
@@ -68,6 +74,21 @@ ThemeData tildaTheme() {
         filled: true, fillColor: kMint, hintStyle: const TextStyle(color: kSub),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
   );
+}
+
+// Screens fade in and slide up a few pixels with an ease-out curve (never linear), about 250 ms.
+class _EaseTransitions extends PageTransitionsBuilder {
+  const _EaseTransitions();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+      Animation<double> secondaryAnimation, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: child),
+    );
+  }
 }
 
 /// Uses the original launcher artwork as the in-app brand mark.
@@ -148,12 +169,16 @@ class _TapScaleState extends State<TapScale> {
 
   @override
   Widget build(BuildContext context) => Listener(
-        onPointerDown: (_) => setState(() => _down = true),
+        onPointerDown: (_) {
+          HapticFeedback.selectionClick();
+          setState(() => _down = true);
+        },
         onPointerUp: (_) => setState(() => _down = false),
         onPointerCancel: (_) => setState(() => _down = false),
         child: AnimatedScale(
-          scale: _down && !MediaQuery.disableAnimationsOf(context) ? 0.97 : 1.0,
-          duration: const Duration(milliseconds: 90),
+          scale: _down && !MediaQuery.disableAnimationsOf(context) ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
           child: widget.child,
         ),
       );
@@ -384,4 +409,103 @@ class _GlowFrameState extends State<GlowFrame> with SingleTickerProviderStateMix
             ),
           ),
       ]);
+}
+
+
+enum _BtnState { idle, busy, done, failed }
+
+/// A button that shows what happened: a spinner while it works, a check when it worked,
+/// and a short shake when it did not. [onPressed] returns true for success.
+class StatusButton extends StatefulWidget {
+  const StatusButton({super.key, required this.label, required this.onPressed, this.disabledReason});
+  final String label;
+  final Future<bool> Function() onPressed;
+  final String? disabledReason; // when set, the button is grey and tapping it says why
+  @override
+  State<StatusButton> createState() => _StatusButtonState();
+}
+
+class _StatusButtonState extends State<StatusButton> with SingleTickerProviderStateMixin {
+  _BtnState _s = _BtnState.idle;
+  late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    if (widget.disabledReason != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.disabledReason!)));
+      return;
+    }
+    if (_s == _BtnState.busy) return;
+    setState(() => _s = _BtnState.busy);
+    var ok = false;
+    try {
+      ok = await widget.onPressed();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _s = ok ? _BtnState.done : _BtnState.failed);
+    if (ok) {
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.mediumImpact();
+      if (!MediaQuery.disableAnimationsOf(context)) _shake.forward(from: 0);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (mounted) setState(() => _s = _BtnState.idle);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final grey = widget.disabledReason != null;
+    final child = switch (_s) {
+      _BtnState.busy => const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+      _BtnState.done => const Icon(Icons.check, size: 26),
+      _BtnState.failed => const Icon(Icons.close, size: 26),
+      _BtnState.idle => Text(widget.label),
+    };
+    return AnimatedBuilder(
+      animation: _shake,
+      builder: (_, c) => Transform.translate(offset: Offset(math.sin(_shake.value * math.pi * 6) * 8 * (1 - _shake.value), 0), child: c),
+      child: TapScale(
+        child: FilledButton(
+          style: grey ? FilledButton.styleFrom(backgroundColor: kLine, foregroundColor: kSub) : null,
+          onPressed: _tap,
+          child: AnimatedSwitcher(duration: const Duration(milliseconds: 200), switchInCurve: Curves.easeOutCubic, child: KeyedSubtree(key: ValueKey(_s), child: child)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A drag-to-pick wheel of numbers (used for age). Snaps, clicks on every number.
+class NumberWheel extends StatelessWidget {
+  const NumberWheel({super.key, required this.min, required this.max, required this.value, required this.onChanged});
+  final int min, max, value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 150,
+        child: ListWheelScrollView.useDelegate(
+          controller: FixedExtentScrollController(initialItem: (value - min).clamp(0, max - min)),
+          itemExtent: 48,
+          perspective: 0.004,
+          diameterRatio: 1.8,
+          physics: const FixedExtentScrollPhysics(),
+          onSelectedItemChanged: (i) {
+            HapticFeedback.selectionClick();
+            onChanged(min + i);
+          },
+          childDelegate: ListWheelChildBuilderDelegate(
+            childCount: max - min + 1,
+            builder: (_, i) => Center(
+              child: Text('${min + i}', style: TextStyle(fontSize: min + i == value ? 32 : 24, fontWeight: min + i == value ? FontWeight.w800 : FontWeight.w500, color: min + i == value ? kInk : kSub)),
+            ),
+          ),
+        ),
+      );
 }

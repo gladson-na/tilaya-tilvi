@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import 'l10n.dart';
+import 'screen_signup.dart';
 import 'live_stt.dart';
 import 'offline_asr.dart';
 import 'personal_style.dart';
@@ -405,6 +406,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     if (!_style.codeAsked) {
       return DemoCodeScreen(style: _style, onDone: () => setState(() {}));
+    }
+    if (!_style.signupAsked) {
+      return SignUpScreen(style: _style, onDone: () => setState(() {}));
     }
     if (!_style.callDone) {
       return CallWordsScreen(

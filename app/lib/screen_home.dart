@@ -169,7 +169,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: TilayaWidth(
-            child: ListView(
+            child: _FadeIn(child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
                 Row(children: [
@@ -193,6 +193,8 @@ class HomeScreen extends StatelessWidget {
                   header: true,
                   child: Text(tr('What can I help with?'), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
                 ),
+                const SizedBox(height: 6),
+                Text(tr('For students and everyday life, in your own language.'), style: const TextStyle(color: kSub, fontSize: 16)),
                 const SizedBox(height: 16),
                 TildaCard(
                   padding: const EdgeInsets.all(20),
@@ -212,7 +214,7 @@ class HomeScreen extends StatelessWidget {
                 _HomeTool(icon: Icons.notes, title: 'Take notes', description: 'Turn speech into notes', onTap: onNotes),
                 _HomeTool(icon: Icons.translate, title: 'Translate', description: 'Two people, two languages', onTap: onTranslate),
               ],
-            ),
+            )),
           ),
         ),
       );
@@ -246,4 +248,22 @@ class _HomeTool extends StatelessWidget {
           ]),
         ),
       );
+}
+
+// Eases the home screen in when it opens (fade + a small rise, 300 ms).
+class _FadeIn extends StatelessWidget {
+  const _FadeIn({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      builder: (_, t, c) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 12 * (1 - t)), child: c)),
+      child: child,
+    );
+  }
 }
