@@ -32,18 +32,19 @@ PY
 
 for k in 1 2 3; do tap '^Wait$' >/dev/null; sleep 2; done
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
+shotn(){ n=$((n+1)); shot "$(printf %02d $n)_$1"; }
 shot 00_launch
 adb shell input tap 384 1049; sleep 2; shot 00b_hindi_picked
-n=1
+n=0
 # the Flutter pages expose no text to uiautomator, so walk the first-run pages with fixed taps at the bottom button
 for i in 1 2 3 4 5 6; do
-  adb shell input tap 540 2224; sleep 4; shot "$(printf %02d $((n++)))_step"
+  adb shell input tap 540 2224; sleep 4; shotn step
   adb shell input tap 540 2050; sleep 3
 done
-r=$(tap '^Skip'); sleep 3; shot "$(printf %02d $((n++)))_after_skip"
+r=$(tap '^Skip'); sleep 3; shotn after_skip
 for name in "Talk" "Capture" "notes" "Translate"; do
-  r=$(tap "$name"); sleep 6; shot "$(printf %02d $((n++)))_$name"
+  r=$(tap "$name"); sleep 6; shotn "$name"
   adb shell input keyevent 4; sleep 3
 done
-shot "$(printf %02d $n)_home"
+shotn home
 echo done
