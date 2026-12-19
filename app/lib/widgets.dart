@@ -56,16 +56,10 @@ ThemeData tildaTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
             foregroundColor: kPrimary, side: const BorderSide(color: kLine), minimumSize: const Size(64, 50), shape: const StadiumBorder())),
-    chipTheme: ChipThemeData(
-        backgroundColor: kMint, selectedColor: kPrimary, side: BorderSide.none, shape: const StadiumBorder(),
-        labelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => TextStyle(
-            color: states.contains(WidgetState.selected) ? Colors.white : kInk,
-            fontSize: 16,
-          ),
-        ),
-        secondaryLabelStyle: const TextStyle(color: Colors.white),
-        checkmarkColor: Colors.white),
+    chipTheme: const ChipThemeData(
+        backgroundColor: kMint, selectedColor: Color(0xFFA9DCCB), side: BorderSide.none, shape: StadiumBorder(),
+        labelStyle: TextStyle(color: kInk, fontSize: 16), secondaryLabelStyle: TextStyle(color: kInk, fontSize: 16),
+        checkmarkColor: kPrimary),
     switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : kSub),
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kPrimary : kLine)),
