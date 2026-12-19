@@ -30,6 +30,8 @@ print(0)
 PY
 }
 
+for k in 1 2 3; do tap '^Wait$' >/dev/null; sleep 2; done
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
 shot 00_launch
 n=1
 adb shell input tap 384 1049; sleep 2; shot 00b_hindi_picked
