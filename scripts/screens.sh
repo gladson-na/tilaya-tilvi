@@ -33,12 +33,12 @@ PY
 for k in 1 2 3; do tap '^Wait$' >/dev/null; sleep 2; done
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
 shot 00_launch
-n=1
 adb shell input tap 384 1049; sleep 2; shot 00b_hindi_picked
-for i in $(seq 1 12); do
-  r=$(tap '^(Continue|Next|Start|Get started|Allow|While using the app|OK|Okay|Done)\b'); sleep 3
-  shot "$(printf %02d $((n++)))_setup"
-  [ "$r" = "1" ] || break
+n=1
+# the Flutter pages expose no text to uiautomator, so walk the first-run pages with fixed taps at the bottom button
+for i in 1 2 3 4 5 6; do
+  adb shell input tap 540 2224; sleep 4; shot "$(printf %02d $((n++)))_step"
+  adb shell input tap 540 2050; sleep 3
 done
 r=$(tap '^Skip'); sleep 3; shot "$(printf %02d $((n++)))_after_skip"
 for name in "Talk" "Capture" "notes" "Translate"; do
