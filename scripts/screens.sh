@@ -32,6 +32,7 @@ PY
 
 shot 00_launch
 n=1
+tap '^Hindi$' >/dev/null; sleep 2
 for i in $(seq 1 12); do
   r=$(tap '^(Continue|Next|Start|Get started|Allow|While using the app|OK|Okay|Done)\b'); sleep 3
   shot "$(printf %02d $((n++)))_setup"

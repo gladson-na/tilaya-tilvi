@@ -63,8 +63,12 @@ class _SetupScreenState extends State<SetupScreen> {
               const SizedBox(height: 4),
               Text(tr('Choose all that you use. You can change this later.'), style: TextStyle(color: kSub, fontSize: 16)),
               const SizedBox(height: 10),
+              Text(tr('App language'), style: const TextStyle(color: kSub, fontSize: 14, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
               UiLangPicker(style: widget.style),
               const SizedBox(height: 14),
+              Text(tr('Languages I speak'), style: const TextStyle(color: kSub, fontSize: 14, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
               Expanded(
                 child: SingleChildScrollView(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
