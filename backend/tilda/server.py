@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
 import time
 from collections import OrderedDict, defaultdict, deque
 
@@ -53,6 +54,8 @@ _HITS = defaultdict(deque)
 _DAY = {"day": "", "n": 0}
 _ALL = deque()  # every POST in the last minute, so rotating fake addresses cannot get round the per-address limit
 _DONE = OrderedDict()  # piece id -> finished answer, so a retried upload is not billed twice
+_COUNT_LOCK = threading.Lock()  # requests run side by side, the counters above and below are shared
+_PIECE_LOCKS = [threading.Lock() for _ in range(64)]  # a retry that arrives while the first copy is still running waits for its answer
 
 # Honeypot: real apps/scanners probe these paths looking for an open admin panel or a leaked
 # config file. Nothing here is real; touching one just gets the IP banned from every route.
@@ -142,6 +145,12 @@ def _guard():
     want = os.environ.get("TILDA_APP_KEY")
     if want and request.headers.get("X-Tilda-Key") != want:
         return jsonify(error="unauthorized"), 401
+    with _COUNT_LOCK:
+        return _over_limit(ip, device)
+
+
+def _over_limit(ip: str, device: str):
+    """Counts this request. Returns the refusal, or None when it may go on."""
     now = time.time()
     while _ALL and now - _ALL[0] > 60:
         _ALL.popleft()
@@ -572,8 +581,14 @@ def pan_audio(b64: str, side: str) -> str:
 def do_transcribe():
     piece = request.form.get("piece", "")
     cache_key = f"{_ip()}|{piece}"  # a piece id from another phone must never return this phone's text
-    if piece and cache_key in _DONE:
-        return jsonify(_DONE[cache_key])
+    if not piece:
+        return _transcribe_clip(piece, cache_key)
+    with _PIECE_LOCKS[hash(cache_key) % len(_PIECE_LOCKS)]:
+        done = _DONE.get(cache_key)
+        return jsonify(done) if done else _transcribe_clip(piece, cache_key)
+
+
+def _transcribe_clip(piece: str, cache_key: str):
     if "audio" not in request.files:
         return jsonify(error="no audio received"), 400
     raw = request.files["audio"].read()

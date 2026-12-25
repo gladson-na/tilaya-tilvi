@@ -611,7 +611,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (DateTime.now().difference(_lastWake).inSeconds < 20) return;
     _lastWake = DateTime.now();
     try {
-      await http.get(Uri.parse('${_url.text.trim()}/health')).timeout(const Duration(seconds: 70));
+      await Api.net.get(Uri.parse('${_url.text.trim()}/health')).timeout(const Duration(seconds: 70));
     } catch (_) {}
   }
 
@@ -699,7 +699,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _translation = '';
     });
     try {
-      final res = await http
+      final res = await Api.net
           .post(Uri.parse('${_url.text.trim()}/translate'),
               headers: {'Content-Type': 'application/json'},
               body: jsonEncode({'text': text, 'source': _source != 'auto' ? _source : (_sessLang[_shownSess] ?? 'auto'), 'target': _target}))
@@ -793,7 +793,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final req = http.Request('POST', Uri.parse('${_url.text.trim()}/talk'))
         ..headers['Content-Type'] = 'application/json'
         ..body = jsonEncode({'messages': recent, 'lang': lang});
-      final resp = await http.Client().send(req).timeout(const Duration(seconds: 60));
+      final resp = await Api.net.send(req).timeout(const Duration(seconds: 60));
       await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {
         if (line.trim().isEmpty) continue;
         final j = jsonDecode(line) as Map<String, dynamic>;
@@ -836,7 +836,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _say(String text, String lang) async {
     try {
       if (_voiceBadUntil != null && DateTime.now().isBefore(_voiceBadUntil!)) throw Exception('server voice is down, using the phone voice');
-      final res = await http
+      final res = await Api.net
           .post(Uri.parse('${_url.text.trim()}/speak'),
               headers: {'Content-Type': 'application/json'}, body: jsonEncode({'text': text, 'lang': lang}))
           .timeout(const Duration(seconds: 40));
@@ -945,7 +945,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ? http.MultipartFile.fromBytes('audio', slimWav(await f.readAsBytes()), filename: 'a.wav')
                   : await http.MultipartFile.fromPath('audio', f.path));
             final upT0 = DateTime.now();
-            final res = await http.Response.fromStream(await req.send().timeout(Duration(seconds: busy ? 30 : 70)));
+            final res = await http.Response.fromStream(await Api.net.send(req).timeout(Duration(seconds: busy ? 30 : 70)));
             Api.noteSpeed(DateTime.now().difference(upT0));
             Map<String, dynamic> j;
             try {

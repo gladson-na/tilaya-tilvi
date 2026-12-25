@@ -8,11 +8,13 @@ import json
 import logging
 import os
 import re
+import threading
 from fractions import Fraction
 
 import requests
 
 from . import demo, groq
+from .groq import _HTTP
 
 UA = {"User-Agent": "TildaHackathon/1.0 (voice assistant demo)"}
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -76,6 +78,7 @@ class ToolError(Exception):
 
 
 _SPEAKER_SESSIONS: "OrderedDict[str, list]" = None  # set up lazily below (avoids importing OrderedDict just for this)
+_SPEAKER_LOCK = threading.Lock()
 _SPEAKER_COLORS = 6  # how many distinct speaker slots a room recording can tell apart
 
 
@@ -152,26 +155,27 @@ def speaker_id(wav_path: str, session: str) -> int | None:
     """Which speaker (0-based, within this one recording) this clip's voice most resembles, learning new
     speakers as they turn up. None when the clip can't be fingerprinted (caller should just not color it)."""
     global _SPEAKER_SESSIONS
-    if _SPEAKER_SESSIONS is None:
-        from collections import OrderedDict
-        _SPEAKER_SESSIONS = OrderedDict()
     v = _voiceprint(wav_path)
     if v is None:
         return None
     import numpy as np
-    speakers = _SPEAKER_SESSIONS.setdefault(session, [])  # list of (centroid, clip_count)
-    _SPEAKER_SESSIONS.move_to_end(session)
-    while len(_SPEAKER_SESSIONS) > 40:  # cap concurrent recordings remembered; a session is a few minutes long
-        _SPEAKER_SESSIONS.popitem(last=False)
-    if speakers:
-        sims = [float(np.dot(v, c)) for c, _ in speakers]
-        best = int(np.argmax(sims))
-        if sims[best] > 0.80 or len(speakers) >= _SPEAKER_COLORS:
-            c, n = speakers[best]
-            speakers[best] = ((c * n + v) / (n + 1), n + 1)  # running average: the voiceprint sharpens as more is heard
-            return best
-    speakers.append((v, 1))
-    return len(speakers) - 1
+    with _SPEAKER_LOCK:  # clips of one recording can arrive together
+        if _SPEAKER_SESSIONS is None:
+            from collections import OrderedDict
+            _SPEAKER_SESSIONS = OrderedDict()
+        speakers = _SPEAKER_SESSIONS.setdefault(session, [])  # list of (centroid, clip_count)
+        _SPEAKER_SESSIONS.move_to_end(session)
+        while len(_SPEAKER_SESSIONS) > 40:  # cap concurrent recordings remembered; a session is a few minutes long
+            _SPEAKER_SESSIONS.popitem(last=False)
+        if speakers:
+            sims = [float(np.dot(v, c)) for c, _ in speakers]
+            best = int(np.argmax(sims))
+            if sims[best] > 0.80 or len(speakers) >= _SPEAKER_COLORS:
+                c, n = speakers[best]
+                speakers[best] = ((c * n + v) / (n + 1), n + 1)  # running average: the voiceprint sharpens as more is heard
+                return best
+        speakers.append((v, 1))
+        return len(speakers) - 1
 
 
 def now_text() -> str:
@@ -200,7 +204,7 @@ def llm_json(system: str, user: str) -> dict:
     skey = demo.sarvam_key()
     if skey:
         try:
-            r = requests.post(SARVAM_CHAT, headers={"api-subscription-key": skey},
+            r = _HTTP.post(SARVAM_CHAT, headers={"api-subscription-key": skey},
                               json={"model": "sarvam-105b-conversations", "temperature": 0, "max_tokens": 300,
                                     "reasoning_effort": None, "messages": msgs}, timeout=20)
             if r.status_code == 200:
@@ -639,7 +643,7 @@ def _email(rec: dict, why: dict | None = None) -> bool:
             why["email"] = "BREVO_API_KEY or FEEDBACK_TO missing"
         return False
     try:
-        r = requests.post("https://api.brevo.com/v3/smtp/email", headers={"api-key": key}, timeout=15, json={
+        r = _HTTP.post("https://api.brevo.com/v3/smtp/email", headers={"api-key": key}, timeout=15, json={
             "sender": {"email": os.environ.get("FEEDBACK_FROM", to), "name": "Tilaya"},
             "to": [{"email": to}],
             "subject": f"Tilaya {rec['kind']} ({rec['lang'] or 'language unknown'})",
@@ -663,7 +667,7 @@ def _llm_text(msgs, max_tokens=900, temperature=0.2) -> str:
     skey = demo.sarvam_key()
     if skey:
         try:
-            r = requests.post(SARVAM_CHAT, headers={"api-subscription-key": skey}, timeout=50,
+            r = _HTTP.post(SARVAM_CHAT, headers={"api-subscription-key": skey}, timeout=50,
                               json={"model": "sarvam-105b-conversations", "temperature": temperature, "max_tokens": max_tokens,
                                     "reasoning_effort": None, "messages": msgs})
             if r.status_code == 200:
@@ -708,7 +712,12 @@ def summarize(text: str, lang_name: str) -> str:
     parts = parts[:8]
     part_sys = (f"Write in {lang_name}. These are the notes of one part of a longer talk. Give 5 to 8 bullet points starting with '- ', "
                 "keeping every name, number, date and action item that was said. Use only what the text says. Plain text.")
-    notes = [_llm_text([{"role": "system", "content": part_sys}, {"role": "user", "content": p}], max_tokens=700) for p in parts]
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(p):
+        return _llm_text([{"role": "system", "content": part_sys}, {"role": "user", "content": p}], max_tokens=700)
+    with ThreadPoolExecutor(max_workers=3) as ex:  # parts are read side by side; the notes stay in order
+        notes = [f.result() for f in [demo.submit(ex, one, p) for p in parts]]
     return _llm_text([{"role": "system", "content": system},
                       {"role": "user", "content": "Notes of the whole talk, in order:\n\n" + "\n\n".join(notes)}])
 
@@ -721,7 +730,7 @@ def _telegram(rec: dict, why: dict | None = None) -> bool:
             why["telegram"] = "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing"
         return False
     try:
-        r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", timeout=15,
+        r = _HTTP.post(f"https://api.telegram.org/bot{tok}/sendMessage", timeout=15,
                           json={"chat_id": chat, "text": f"Tilaya {rec['kind']} ({rec['lang'] or '?'})\n\n{rec['text']}"})
         if why is not None and r.status_code != 200:
             head, _, rest = tok.partition(":")

@@ -7,6 +7,7 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 
 from . import demo, groq
+from .groq import _HTTP
 
 CHAT_URL = "https://api.sarvam.ai/v1/chat/completions"
 TTS_URL = "https://api.sarvam.ai/text-to-speech"
@@ -79,7 +80,7 @@ def reply(messages, lang: str, api_key=None, extra: str = "") -> str:
     last = None
     for model in CHAT_MODELS:
         try:
-            r = requests.post(
+            r = _HTTP.post(
                 CHAT_URL,
                 headers={"api-subscription-key": key, "Content-Type": "application/json"},
                 json={"model": model, "messages": [{"role": "system", "content": system_prompt(lang, extra)}] + turns,
@@ -116,10 +117,10 @@ def speak(text: str, lang: str, speaker: str = None, api_key=None) -> str:
     code = lang if lang in SPEECH_LANGS else "en-IN"
     body = {"text": text, "target_language_code": code, "speaker": speaker, "model": "bulbul:v3"}
     # small audio first (mp3 at 16 kHz is about a tenth of the default WAV): this is what makes it work on slow networks
-    r = requests.post(TTS_URL, headers={"api-subscription-key": key, "Content-Type": "application/json"},
+    r = _HTTP.post(TTS_URL, headers={"api-subscription-key": key, "Content-Type": "application/json"},
                       json={**body, "speech_sample_rate": 16000, "output_audio_codec": "mp3"}, timeout=30)
     if r.status_code in (400, 422):  # the compact options were refused: ask the plain way
-        r = requests.post(TTS_URL, headers={"api-subscription-key": key, "Content-Type": "application/json"},
+        r = _HTTP.post(TTS_URL, headers={"api-subscription-key": key, "Content-Type": "application/json"},
                           json=body, timeout=30)
     if r.status_code != 200:
         raise TalkError(f"sarvam tts http {r.status_code}: {r.text[:200]}")
@@ -140,7 +141,7 @@ def stream_turn(messages, lang: str, api_key=None, extra: str = "", voice: bool 
     if not turns:
         raise TalkError("nothing to answer")
     try:
-        r = requests.post(
+        r = _HTTP.post(
             CHAT_URL,
             headers={"api-subscription-key": key, "Content-Type": "application/json"},
             json={"model": CHAT_MODELS[0], "messages": [{"role": "system", "content": system_prompt(lang, extra)}] + turns,

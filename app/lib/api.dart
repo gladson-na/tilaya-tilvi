@@ -22,6 +22,9 @@ const kAppVersion = '0.1.0';
 
 /// The one place the server address lives. Settings can change it.
 class Api {
+  /// One shared client: the connection to the server stays open between calls, so each call skips the slow secure handshake.
+  static final http.Client net = http.Client();
+
   static String base = 'https://tilda-backend-opfj.onrender.com';
 
   /// Shared app key so only this app (or a build that kept this constant) can use the backend.
@@ -58,7 +61,7 @@ class Api {
   /// The latest version the server knows about, and where to update, or null if the check fails.
   static Future<(String, String)?> latestVersion() async {
     try {
-      final res = await http.get(Uri.parse('$base/version')).timeout(const Duration(seconds: 8));
+      final res = await net.get(Uri.parse('$base/version')).timeout(const Duration(seconds: 8));
       final j = jsonDecode(res.body) as Map<String, dynamic>;
       return ((j['latest'] ?? '') as String, (j['url'] ?? '') as String);
     } catch (_) {
@@ -68,7 +71,7 @@ class Api {
 
   static Future<void> wake() async {
     try {
-      await http.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 20));
+      await net.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 20));
     } catch (_) {}
   }
 
@@ -91,7 +94,7 @@ class Api {
       req.fields['voiceprint'] = jsonEncode(voiceprint); // kept on the phone only; sent fresh with every turn, never stored by the server
     }
     final t0 = DateTime.now();
-    final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
+    final res = await http.Response.fromStream(await net.send(req).timeout(const Duration(seconds: 60)));
     noteSpeed(DateTime.now().difference(t0));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
     if (j['error'] != null) throw Exception('${j['error']}');
@@ -99,8 +102,7 @@ class Api {
   }
 
   static Future<String> translate(String text, String source, String target) async {
-    final res = await http
-        .post(Uri.parse('$base/translate'),
+    final res = await net.post(Uri.parse('$base/translate'),
             headers: jsonHeaders,
             body: jsonEncode({'text': text, 'source': source, 'target': target}))
         .timeout(const Duration(seconds: 25));
@@ -111,8 +113,7 @@ class Api {
 
   /// Rewrites one line so its gendered verbs match the speaker. Returns the text unchanged when nothing needs fixing.
   static Future<String> grammar(String text, String lang, String gender) async {
-    final res = await http
-        .post(Uri.parse('$base/grammar'),
+    final res = await net.post(Uri.parse('$base/grammar'),
             headers: jsonHeaders,
             body: jsonEncode({'text': text, 'lang': lang, 'gender': gender}))
         .timeout(const Duration(seconds: 20));
@@ -121,8 +122,7 @@ class Api {
   }
 
   static Future<String> translit(String text, String source, String target) async {
-    final res = await http
-        .post(Uri.parse('$base/translit'),
+    final res = await net.post(Uri.parse('$base/translit'),
             headers: jsonHeaders,
             body: jsonEncode({'text': text, 'source': source, 'target': target}))
         .timeout(const Duration(seconds: 25));
@@ -132,8 +132,7 @@ class Api {
   }
 
   static Future<String> summary(String text, String lang) async {
-    final res = await http
-        .post(Uri.parse('$base/summary'),
+    final res = await net.post(Uri.parse('$base/summary'),
             headers: jsonHeaders, body: jsonEncode({'text': text, 'lang': lang}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -143,8 +142,7 @@ class Api {
 
   /// The label text already read, translated again paragraph by paragraph into another language.
   static Future<String> relabel(String original, String lang) async {
-    final res = await http
-        .post(Uri.parse('$base/relabel'),
+    final res = await net.post(Uri.parse('$base/relabel'),
             headers: jsonHeaders, body: jsonEncode({'original': original, 'lang': lang}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -154,8 +152,7 @@ class Api {
 
   /// A spoken question about the photographed product: price, ingredients, anything on the web.
   static Future<String> ask(String question, String label, String lang) async {
-    final res = await http
-        .post(Uri.parse('$base/ask'),
+    final res = await net.post(Uri.parse('$base/ask'),
             headers: jsonHeaders, body: jsonEncode({'question': question, 'label': label, 'lang': lang}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -165,8 +162,7 @@ class Api {
 
   /// A photo of text (sign, medicine strip, bill): its words and their translation.
   static Future<Map<String, dynamic>> readPhoto(String imageB64, String lang) async {
-    final res = await http
-        .post(Uri.parse('$base/read'),
+    final res = await net.post(Uri.parse('$base/read'),
             headers: jsonHeaders, body: jsonEncode({'image': imageB64, 'lang': lang}))
         .timeout(const Duration(seconds: 70));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -176,8 +172,7 @@ class Api {
 
   /// A picture (a dragged box of the screen), PNG as base64: what it shows, in plain words.
   static Future<Map<String, dynamic>> describeImage(String imageB64, String lang) async {
-    final res = await http
-        .post(Uri.parse('$base/describe'),
+    final res = await net.post(Uri.parse('$base/describe'),
             headers: jsonHeaders, body: jsonEncode({'image': imageB64, 'lang': lang}))
         .timeout(const Duration(seconds: 70));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -189,8 +184,7 @@ class Api {
   static Future<Uint8List?> speak(String text, String lang, {String? pan}) async {
     if (slow) return null; // slow internet: the phone's own voice, nothing to download
     try {
-      final res = await http
-          .post(Uri.parse('$base/speak'),
+      final res = await net.post(Uri.parse('$base/speak'),
               headers: jsonHeaders, body: jsonEncode({'text': text, 'lang': lang, if (pan != null) 'pan': pan}))
           .timeout(const Duration(seconds: 40));
       final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -203,8 +197,7 @@ class Api {
 
   static Future<bool> sendFeedback(String kind, String text, String lang) async {
     try {
-      final res = await http
-          .post(Uri.parse('$base/feedback'),
+      final res = await net.post(Uri.parse('$base/feedback'),
               headers: jsonHeaders,
               body: jsonEncode({'kind': kind, 'text': text, 'lang': lang}))
           .timeout(const Duration(seconds: 20));
@@ -221,7 +214,7 @@ class Api {
       ..headers['X-Tilda-Key'] = _key
       ..headers['X-Tilda-Device'] = deviceId
       ..body = jsonEncode({'messages': messages, 'lang': lang, 'voice': !slow, if (lat != null) 'lat': lat, if (lon != null) 'lon': lon});
-    final resp = await http.Client().send(req).timeout(const Duration(seconds: 60));
+    final resp = await net.send(req).timeout(const Duration(seconds: 60));
     await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {
       if (line.trim().isEmpty) continue;
       yield jsonDecode(line) as Map<String, dynamic>;

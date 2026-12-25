@@ -241,7 +241,7 @@ def test_talk_reply_and_speak(monkeypatch):
             return R(200, {"choices": [{"message": {"content": "<think>hm</think>**Namaste!** Kaise ho?"}}]})
         return R(200, {"audios": ["QUJD", "REVG"]})
 
-    monkeypatch.setattr(talk.requests, "post", fake_post)
+    monkeypatch.setattr(talk._HTTP, "post", fake_post)
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
     assert talk.reply([{"role": "user", "content": "hi"}], "hi-IN") == "Namaste! Kaise ho?"
@@ -256,7 +256,7 @@ def test_talk_falls_back_to_second_model(monkeypatch):
         def json(self): return self._d
 
     seq = iter([R(404), R(200, {"choices": [{"message": {"content": "ok"}}]})])
-    monkeypatch.setattr(talk.requests, "post", lambda *a, **k: next(seq))
+    monkeypatch.setattr(talk._HTTP, "post", lambda *a, **k: next(seq))
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
     assert talk.reply([{"role": "user", "content": "hi"}], "en-IN") == "ok"
@@ -276,7 +276,7 @@ def test_talk_turns_reasoning_off_and_uses_female_voice(monkeypatch):
         seen.append(kw["json"])
         return R({"choices": [{"message": {"content": "ok"}}]} if "chat" in url else {"audios": ["QQ=="]})
 
-    monkeypatch.setattr(talk.requests, "post", fake_post)
+    monkeypatch.setattr(talk._HTTP, "post", fake_post)
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
     talk.reply([{"role": "user", "content": "hi"}], "hi-IN")
@@ -296,7 +296,7 @@ def test_talk_stream_speaks_sentence_by_sentence(monkeypatch):
                 yield 'data: {"choices":[{"delta":{"content":"%s"}}]}' % w
             yield "data: [DONE]"
 
-    monkeypatch.setattr(talk.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(talk._HTTP, "post", lambda *a, **k: R())
     monkeypatch.setattr(talk, "speak", lambda t, l, speaker=None, api_key=None: "QQ==")
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
@@ -321,7 +321,7 @@ def test_talk_stream_makes_voices_in_parallel_and_keeps_order(monkeypatch):
         time.sleep(0.4)
         return "AUD:" + t.split()[0]
 
-    monkeypatch.setattr(talk.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(talk._HTTP, "post", lambda *a, **k: R())
     monkeypatch.setattr(talk, "speak", slow)
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
@@ -414,7 +414,7 @@ def test_chat_falls_back_to_groq(monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
-    monkeypatch.setattr(talk.requests, "post", fake_post)
+    monkeypatch.setattr(talk._HTTP, "post", fake_post)
     assert "help" in talk.reply([{"role": "user", "content": "hi"}], "en-IN")
 
 
@@ -437,7 +437,7 @@ def test_translate_falls_back_to_groq(monkeypatch):
     _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
     monkeypatch.setattr(tr._HTTP, "post", fake_post)
-    monkeypatch.setattr(tr.requests, "post", fake_post)
+    monkeypatch.setattr(tr._HTTP, "post", fake_post)
     assert tr.translate("hello", "en-IN", "hi-IN") == "नमस्ते"
 
 
@@ -557,7 +557,7 @@ def test_translit_falls_back_to_groq(monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
     monkeypatch.setenv("GROQ_API_KEY", "g")
-    monkeypatch.setattr(translate.requests, "post", lambda url, **k: Down() if "sarvam" in url else Ok())
+    monkeypatch.setattr(translate._HTTP, "post", lambda url, **k: Down() if "sarvam" in url else Ok())
     assert translate.transliterate("today we see", "en-IN", "hi-IN") == "आज वी विल सी"
 
 
@@ -587,7 +587,7 @@ def test_feedback_goes_to_telegram_when_set(tmp_path, monkeypatch):
     monkeypatch.setenv("FEEDBACK_LOG", str(tmp_path / "f.jsonl"))
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
-    monkeypatch.setattr(tools.requests, "post", lambda url, **k: sent.update(url=url, body=k["json"]) or R())
+    monkeypatch.setattr(tools._HTTP, "post", lambda url, **k: sent.update(url=url, body=k["json"]) or R())
     out = tools.save_feedback("complaint", "too slow", "hi-IN")
     assert out["telegram"] is True and sent["body"]["chat_id"] == "42" and "too slow" in sent["body"]["text"]
 
@@ -610,7 +610,7 @@ def test_tts_asks_for_small_audio_then_falls_back(monkeypatch):
 
     monkeypatch.setenv("SARVAM_API_KEY", "k")
     _sarvam_granted(monkeypatch)
-    monkeypatch.setattr(talk.requests, "post", fake_post)
+    monkeypatch.setattr(talk._HTTP, "post", fake_post)
     assert talk.speak("hello", "en-IN") == "QUJD"
     assert calls[0]["output_audio_codec"] == "mp3" and "output_audio_codec" not in calls[1]
 
@@ -656,7 +656,7 @@ def test_read_image_needs_key_and_parses_answer(monkeypatch):
         status_code = 200
         def json(self):
             return {"choices": [{"message": {"content": '{"original": "Exit", "translation": "बाहर निकलें"}'}}]}
-    monkeypatch.setattr(tools.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(tools._HTTP, "post", lambda *a, **k: R())
     monkeypatch.setattr(tools, "_faithful", lambda *a: "")
     from tilda import translate as _tr
     monkeypatch.setattr(_tr, "groq_translate", lambda *a, **k: "बाहर निकलें")  # backup when the paragraph translation fails
@@ -702,7 +702,7 @@ def test_groq_uses_current_models_and_skips_a_retired_one(monkeypatch):
     def fake(url, **kw):
         seen.append(kw["json"]["model"])
         return _GR(404) if kw["json"]["model"] == "openai/gpt-oss-120b" else _GR(200, "hello")
-    monkeypatch.setattr(groq.requests, "post", fake)
+    monkeypatch.setattr(groq._HTTP, "post", fake)
     assert groq.chat([{"role": "user", "content": "hi"}]) == "hello"
     assert seen == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
     assert not any("llama" in m for m in seen)
@@ -720,7 +720,7 @@ def test_groq_waits_once_on_429_then_answers(monkeypatch):
     def fake(url, **kw):
         calls.append(kw["json"]["model"])
         return Busy(429) if len(calls) == 1 else _GR(200, "done")
-    monkeypatch.setattr(groq.requests, "post", fake)
+    monkeypatch.setattr(groq._HTTP, "post", fake)
     assert groq.chat([{"role": "user", "content": "hi"}]) == "done"
     assert calls == ["openai/gpt-oss-120b", "openai/gpt-oss-120b"]
 
@@ -731,7 +731,7 @@ def test_groq_gives_one_typed_error_on_timeout(monkeypatch):
 
     def boom(url, **kw):
         raise groq.requests.Timeout("slow")
-    monkeypatch.setattr(groq.requests, "post", boom)
+    monkeypatch.setattr(groq._HTTP, "post", boom)
     with pytest.raises(groq.GroqError):
         groq.chat([{"role": "user", "content": "hi"}])
 
@@ -744,7 +744,7 @@ def test_groq_retries_without_reasoning_switch_on_400(monkeypatch):
     def fake(url, **kw):
         bodies.append(kw["json"])
         return _GR(400) if "reasoning_effort" in kw["json"] else _GR(200, "fine")
-    monkeypatch.setattr(groq.requests, "post", fake)
+    monkeypatch.setattr(groq._HTTP, "post", fake)
     assert groq.chat([{"role": "user", "content": "hi"}]) == "fine"
     assert "reasoning_effort" not in bodies[-1]
 
@@ -756,7 +756,7 @@ def test_photo_reading_calls_a_vision_model_that_still_exists(monkeypatch):
     def fake(url, **kw):
         seen.append(kw["json"])
         return _GR(200, '{"original": "Take one", "translation": "एक लें"}')
-    monkeypatch.setattr(tools.requests, "post", fake)
+    monkeypatch.setattr(tools._HTTP, "post", fake)
     monkeypatch.setattr(tools, "_faithful", lambda *a: "")
     from tilda import translate as _tr
     monkeypatch.setattr(_tr, "groq_translate", lambda *a, **k: "एक लें")
@@ -772,7 +772,7 @@ def test_web_answer_uses_browser_search_on_gpt_oss(monkeypatch):
     def fake(url, **kw):
         seen.append(kw["json"])
         return _GR(200, "Petrol is 100 rupees.")
-    monkeypatch.setattr(tools.requests, "post", fake)
+    monkeypatch.setattr(tools._HTTP, "post", fake)
     assert "Petrol" in tools.web_answer("petrol price today")
     assert seen[0]["model"].startswith("openai/gpt-oss") and seen[0]["tools"] == [{"type": "browser_search"}]
 
@@ -810,7 +810,7 @@ def test_sarvam_timeout_falls_to_groq_for_translate_and_chat(monkeypatch):
             raise tr.requests.Timeout("slow")
         return _GR(200, "backup answer")
     monkeypatch.setattr(tr._HTTP, "post", fake)
-    monkeypatch.setattr(tr.requests, "post", fake)
+    monkeypatch.setattr(tr._HTTP, "post", fake)
     assert tr.translate("hello", "en-IN", "hi-IN") == "backup answer"
     assert talk.reply([{"role": "user", "content": "hi"}], "en-IN") == "backup answer"
 
@@ -822,7 +822,7 @@ def test_long_summary_keeps_the_beginning(monkeypatch):
     def fake(url, **kw):
         seen.append(kw["json"]["messages"][-1]["content"])
         return _GR(200, "- point")
-    monkeypatch.setattr(tools.requests, "post", fake)
+    monkeypatch.setattr(tools._HTTP, "post", fake)
     text = "FIRSTWORD " + ("filler sentence here. " * 2500) + " LASTWORD"
     tools.summarize(text, "English")
     assert len(seen) >= 4  # parts plus the final pass
@@ -1104,7 +1104,7 @@ def test_talk_stream_falls_back_when_sarvam_times_out(monkeypatch):
     _sarvam_granted(monkeypatch)
     def slow(*a, **k):
         raise talk.requests.Timeout("slow")
-    monkeypatch.setattr(talk.requests, "post", slow)
+    monkeypatch.setattr(talk._HTTP, "post", slow)
     monkeypatch.setattr(talk, "groq_reply", lambda m, l, e: "backup answer")
     out = list(talk.stream_turn([{"role": "user", "content": "hi"}], "en-IN"))
     assert out and out[0]["text"] == "backup answer"
@@ -1246,6 +1246,59 @@ def test_describe_image_needs_key_and_sends_a_png_to_the_vision_model(monkeypatc
     def fake(url, **kw):
         seen.append(kw["json"])
         return _GR(200, "यह एक सेटिंग्स विंडो है।")
-    monkeypatch.setattr(tools.requests, "post", fake)
+    monkeypatch.setattr(tools._HTTP, "post", fake)
     assert tools.describe_image("QUJD", "Hindi")["text"].startswith("यह")
     assert seen[0]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def _post_clips(monkeypatch, pieces):
+    """Sends the clips at the same moment. Returns the answers and one entry per run of the paid engine."""
+    import io, threading, time
+    from concurrent.futures import ThreadPoolExecutor
+    from tilda import server
+    calls, together = [], threading.Barrier(len(set(pieces)), timeout=5)
+
+    class Slow(Engine):
+        name = "slow"
+
+        def transcribe(self, wav, lang):
+            calls.append(1)
+            together.wait()  # only passes when every different clip is being worked on at once
+            time.sleep(0.2)
+            return Result("hello", "slow")
+
+    monkeypatch.setattr(server, "chains", lambda sarvam_ok=True: ([Slow()], [Slow()]))
+    monkeypatch.setattr(server, "to_wav", lambda raw: __import__("tempfile").mkstemp()[1])
+    server._DONE.clear(); server._HITS.clear(); server._ALL.clear()
+
+    def send(p):
+        return server.app.test_client().post("/transcribe", data={
+            "fast": "1", "piece": p, "audio": (io.BytesIO(b"x"), "a.wav")}).get_json()
+    with ThreadPoolExecutor(len(pieces)) as ex:
+        return list(ex.map(send, pieces)), calls
+
+
+def test_a_retry_during_the_first_try_is_not_billed_twice(monkeypatch):
+    answers, calls = _post_clips(monkeypatch, ["same", "same"])
+    assert len(calls) == 1 and [a["text"] for a in answers] == ["hello", "hello"]
+
+
+def test_different_clips_are_served_at_the_same_time(monkeypatch):
+    answers, calls = _post_clips(monkeypatch, ["one", "two", "three"])
+    assert len(calls) == 3 and all(a["text"] == "hello" for a in answers)
+
+
+def test_summary_parts_run_together_and_stay_in_order(monkeypatch):
+    import threading
+    together, final = threading.Barrier(2, timeout=5), []
+
+    def fake(msgs, **k):
+        text = msgs[-1]["content"]
+        if text.startswith("Notes of the whole talk"):
+            final.append(text)
+            return "done"
+        together.wait()
+        return "- " + text[:5]
+    monkeypatch.setattr(tools, "_llm_text", fake)
+    tools.summarize("FIRST " + "a b. " * 2200 + "SECON" + " c d." * 900, "English")
+    assert final[0].index("FIRST") < final[0].rindex("- ")

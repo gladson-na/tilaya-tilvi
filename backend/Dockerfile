@@ -5,4 +5,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 ENV PORT=10000
-CMD gunicorn -b 0.0.0.0:${PORT} --timeout 60 tilda.server:app
+# one process, because limits and caches live in its memory; threads let people be served at the same time
+CMD gunicorn -b 0.0.0.0:${PORT} --threads 8 --timeout 60 tilda.server:app

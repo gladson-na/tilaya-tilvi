@@ -46,9 +46,9 @@ class SarvamEngine(Engine):
         key = self.api_key or demo.sarvam_key(charge=None)
         if not key:
             raise EngineError("no Sarvam access for this request")
-        import requests
+        from .groq import _HTTP
         with open(wav_path, "rb") as f:
-            r = requests.post(
+            r = _HTTP.post(
                 self.url,
                 headers={"api-subscription-key": key},
                 files={"file": ("audio.wav", f, "audio/wav")},
@@ -78,13 +78,13 @@ class GroqEngine(Engine):
     def transcribe(self, wav_path, lang):
         if not self.api_key:
             raise EngineError("no GROQ_API_KEY")
-        import requests
+        from .groq import _HTTP
         data = {"model": self.model, "response_format": "json", "temperature": "0"}
         code = (lang or "").split("-")[0].lower()
         if code in _WHISPER_CODES:  # Odia and "unknown": let Whisper detect it
             data["language"] = code
         with open(wav_path, "rb") as f:
-            r = requests.post(self.url, headers={"Authorization": f"Bearer {self.api_key}"},
+            r = _HTTP.post(self.url, headers={"Authorization": f"Bearer {self.api_key}"},
                               files={"file": ("audio.wav", f, "audio/wav")}, data=data, timeout=25)
         if r.status_code != 200:
             raise EngineError(f"groq http {r.status_code}: {r.text[:200]}")

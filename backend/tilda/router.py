@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
 from .engines import Engine, Result, default_chain
 from .greetings import detect_greeting
 
-_pool = ThreadPoolExecutor(max_workers=4)
+_pool = ThreadPoolExecutor(max_workers=16)  # two per server thread: a clip waiting here would use up its own timeout
 
 
 class AllEnginesFailed(Exception):

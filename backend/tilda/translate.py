@@ -8,6 +8,7 @@ import os
 import requests
 
 from . import demo, groq
+from .groq import _HTTP
 
 URL = "https://api.sarvam.ai/translate"
 # Sarvam covers the 22 official languages plus English. The neighbour-country languages are NOT covered.
@@ -18,7 +19,6 @@ SUPPORTED = {
 }
 
 
-_HTTP = requests.Session()  # keeps the connection to Sarvam open between calls
 _CACHE: dict = {}
 
 
@@ -78,8 +78,9 @@ def sarvam_translate(text: str, source: str, target: str, api_key: str | None = 
         raise TranslateError("no SARVAM_API_KEY")
     model = "mayura:v1" if source == "auto" else "sarvam-translate:v1"
     ck = (text, source, target)
-    if ck in _CACHE:  # the same phrase again (a repeat, or a language switch back) answers at once
-        return _CACHE[ck]
+    hit = _CACHE.get(ck)
+    if hit:  # the same phrase again (a repeat, or a language switch back) answers at once
+        return hit
 
     def one(piece):
         try:
@@ -106,7 +107,7 @@ def sarvam_translate(text: str, source: str, target: str, api_key: str | None = 
     if res:
         _CACHE[ck] = res
         while len(_CACHE) > 300:
-            _CACHE.pop(next(iter(_CACHE)))
+            _CACHE.pop(list(_CACHE)[0], None)
     return res
 
 
@@ -135,7 +136,7 @@ def transliterate(text: str, source: str, target: str, api_key: str | None = Non
     err = "no SARVAM_API_KEY"
     if key and target in SUPPORTED:
         try:
-            r = requests.post("https://api.sarvam.ai/transliterate",
+            r = _HTTP.post("https://api.sarvam.ai/transliterate",
                               headers={"api-subscription-key": key, "Content-Type": "application/json"},
                               json={"input": text[:1000], "source_language_code": source if source in SUPPORTED else "auto",
                                     "target_language_code": target}, timeout=15)

@@ -9,6 +9,7 @@ import time
 
 import requests
 
+_HTTP = requests.Session()  # shared by every module: keeps connections open, so a call skips the slow secure handshake
 URL = "https://api.groq.com/openai/v1/chat/completions"
 TEXT_MODELS = ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b")
 VISION_MODELS = ("qwen/qwen3.8-27b",)
@@ -53,7 +54,7 @@ def chat(messages, models=TEXT_MODELS, *, max_tokens=400, temperature=0.3, json_
                 raise GroqError(last + " (out of time)")
             try:
                 body = _body(model, messages, max_tokens, temperature, json_mode, tools, extras)
-                r = requests.post(URL, headers={"Authorization": f"Bearer {key}"}, timeout=left, json=body)
+                r = _HTTP.post(URL, headers={"Authorization": f"Bearer {key}"}, timeout=left, json=body)
                 if r.status_code == 429:  # busy for a moment: wait the few seconds Groq asks for, once, then try again
                     try:
                         wait = float(r.headers.get("retry-after", "2"))
@@ -62,7 +63,7 @@ def chat(messages, models=TEXT_MODELS, *, max_tokens=400, temperature=0.3, json_
                     left = end - time.monotonic()
                     if wait <= min(5.0, left - 4):
                         time.sleep(wait + 0.3)
-                        r = requests.post(URL, headers={"Authorization": f"Bearer {key}"},
+                        r = _HTTP.post(URL, headers={"Authorization": f"Bearer {key}"},
                                           timeout=max(end - time.monotonic(), 2), json=body)
             except requests.RequestException as e:
                 last = f"{model}: {type(e).__name__}"
