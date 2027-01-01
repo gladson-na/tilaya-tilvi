@@ -298,6 +298,12 @@ def status():
     return jsonify(sarvam=sarvam, groq=groq, demo=demo, ready=demo or sarvam or groq)
 
 
+@app.post("/code")
+def check_code():
+    """Is the demo code in the header good right now? A POST, so the per-minute limit stops anyone guessing codes."""
+    return jsonify(valid=bool(demo.granted()))
+
+
 @app.post("/act")
 def act():
     return jsonify(interpret(jbody().get("text", "")))
@@ -348,7 +354,7 @@ def talk_route():
     def gen():
         try:
             if os.environ.get("TILDA_FAKE"):
-                yield json.dumps({"text": talk_reply(msgs, lang)}) + "\n"
+                yield json.dumps({"text": "(demo reply) " + (msgs[-1]["content"] if msgs else "")}) + "\n"
                 return
             ctx = tools.context_for(msgs, lat, lon)
             if ctx["intent"]:
