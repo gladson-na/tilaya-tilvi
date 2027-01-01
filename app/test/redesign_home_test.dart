@@ -27,11 +27,12 @@ void main() {
 
     for (final label in ['Start talking', 'Capture', 'Take notes', 'Translate']) {
       final target = find.text(label);
+      await tester.scrollUntilVisible(target, 120); // the list builds rows only when they come into view
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pump();
     }
-    await tester.ensureVisible(find.byTooltip('Settings'));
+    await tester.scrollUntilVisible(find.byTooltip('Settings'), -120);
     await tester.tap(find.byTooltip('Settings'));
     expect(actions, ['talk', 'capture', 'notes', 'translate', 'settings']);
     expect(tester.takeException(), isNull);

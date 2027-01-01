@@ -4,6 +4,7 @@ import os, re, subprocess, sys, time
 from pathlib import Path
 from PIL import ImageGrab
 from pywinauto import Desktop, keyboard, mouse
+import ctypes
 
 EXE, OUT = sys.argv[1], Path(sys.argv[2]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
@@ -15,7 +16,7 @@ def start():
     global proc
     proc = subprocess.Popen([EXE], cwd=os.path.dirname(EXE))
     time.sleep(12)
-    win().move_window(0, 0, 1000, 720)
+    ctypes.windll.user32.MoveWindow(win().handle, 0, 0, 1000, 720, True)
     time.sleep(2)
 
 
