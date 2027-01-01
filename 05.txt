@@ -1,0 +1,48 @@
+Pane:''@                   x	500
+                   y	371
+Group:''@                   x	500
+                   y	371
+Group:''@                   x	500
+                   y	371
+Group:''@                   x	500
+                   y	371
+Group:''@                   x	500
+                   y	371
+Group:''@                   x	500
+                   y	371
+Group:''@                   x	500
+                   y	371
+Group:'Tilaya'@                   x	500
+                   y	42
+Button:'Saved'@                   x	760
+                   y	59
+Button:'Settings'@                   x	800
+                   y	59
+Group:'What can I help with?'@                   x	500
+                   y	94
+Text:'For students and everyday life, in your own language.'@                   x	500
+                   y	128
+Group:'Talk to Tilaya\nAsk a question in your own language.'@                   x	500
+                   y	265
+Button:'Start talking'@                   x	500
+                   y	333
+Group:'Tools'@                   x	500
+                   y	413
+Text:'Capture\nRead text from a photo'@                   x	500
+                   y	478
+Text:'Take notes\nTurn speech into notes'@                   x	500
+                   y	562
+Text:'Translate\nTwo people, two languages'@                   x	500
+                   y	646
+TitleBar:''@                   x	508
+                   y	17
+MenuBar:'System'@                   x	19
+                   y	19
+MenuItem:'System'@                   x	19
+                   y	19
+Button:'Minimize'@                   x	876
+                   y	16
+Button:'Maximize'@                   x	923
+                   y	16
+Button:'Close'@                   x	969
+                   y	16
