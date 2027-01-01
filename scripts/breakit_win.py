@@ -105,6 +105,7 @@ def to_home():
 
 
 def server(addr):
+    mouse.move(coords=(500, 600)); time.sleep(1)
     click("^Settings$"); ImageGrab.grab().save(OUT / "settings-after-click.png"); see("App language"); scroll_to("For testing"); click("For testing"); scroll_to("Server address")
     click("Server address"); keyboard.send_keys("^a"); type_(addr); keyboard.send_keys("{ESC}"); time.sleep(2)
     if not find("What can I help with"):

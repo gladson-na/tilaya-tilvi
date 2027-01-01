@@ -4,7 +4,6 @@ import 'dart:convert';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'api.dart';
@@ -13,6 +12,7 @@ import 'personal_style.dart';
 import 'callwords.dart';
 import 'live_stt.dart';
 import 'screen_capture.dart';
+import 'voice.dart';
 import 'widgets.dart';
 
 final _needsPlace = RegExp(
@@ -32,7 +32,7 @@ class TalkScreen extends StatefulWidget {
 class _TalkScreenState extends State<TalkScreen> {
   final _mic = Mic();
   final _player = AudioPlayer();
-  final _tts = FlutterTts();
+  final _tts = Voice();
   final _typeCtl = TextEditingController();
   final _scroll = ScrollController();
   final _history = <Map<String, String>>[];

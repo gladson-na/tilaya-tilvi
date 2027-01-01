@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -27,6 +26,7 @@ import 'demo_code_screen.dart';
 import 'screen_notes.dart';
 import 'screen_talk.dart';
 import 'screen_translate.dart';
+import 'voice.dart';
 import 'widgets.dart';
 
 void main() {
@@ -174,7 +174,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _asr = OfflineAsr();
   final _style = PersonalStyle();
   bool _fromSettings = false; // the language or call-word page was opened from Settings, so Back returns to Home
-  final _tts = FlutterTts();
+  final _tts = Voice();
   String _target = 'en-IN';
   String _source = 'auto';
   DateTime? _serverBadUntil;
