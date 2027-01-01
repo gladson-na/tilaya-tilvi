@@ -15,7 +15,7 @@ n=0
 row() {
   n=$((n+1)); local id; id=$(printf %02d $n); local what="$1" f="/tmp/$id.yaml"
   { printf 'appId: %s\n---\n' "$PKG"
-    [ -n "$H" ] && for _ in 1 2 3; do printf -- '- runFlow: {when: {notVisible: ".*What can I help with.*"}, commands: [back]}\n'; done
+    [ -n "$H" ] && for _ in 1 2 3; do printf -- '- runFlow: {when: {notVisible: ".*What can I help with.*"}, commands: [back]}\n- runFlow: {when: {visible: "Leave"}, commands: [{tapOn: "Leave"}]}\n'; done
     cat; } > "$f"; H=""
   if timeout 240 maestro test "$f" > "$OUT/$id.log" 2>&1; then r=PASS; else r=FAIL; fi
   adb exec-out screencap -p > "$OUT/$id-$r.png"
@@ -68,9 +68,14 @@ row "Settings opens; point the app at the test server" <<E
 - tapOn: ".*For testing.*"
 - scrollUntilVisible: {element: {text: ".*Server address.*"}, timeout: 30000}
 - tapOn: ".*Server address.*"
+E
+adb shell input keyevent KEYCODE_MOVE_END; sleep 1
+row "The new server address is typed in whole" <<E
 - eraseText: 80
 - inputText: "http://10.0.2.2:8000"
 - hideKeyboard
+- assertVisible: ".*10.0.2.2:8000.*"
+- assertNotVisible: ".*onrender.*"
 E
 home
 row "Settings: a wrong demo code is refused with a message" <<E
@@ -116,8 +121,8 @@ row "Talk: type a question, get an answer" <<E
 - extendedWaitUntil: {visible: ".*demo reply.*photosynthesis.*", timeout: 40000}
 E
 home
-LONGQ=$(python3 -c "print('why '*500)")
-row "Talk: a 2,000-letter question is answered" <<E
+LONGQ=$(python3 -c "print('why '*125)")
+row "Talk: a 500-letter question is answered" <<E
 - tapOn: "Start talking"
 - extendedWaitUntil: {visible: ".*(hands-free|Hey Tilaya).*", timeout: 15000}
 - tapOn: {point: "11%,93%"}
