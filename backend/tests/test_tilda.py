@@ -1249,3 +1249,13 @@ def test_describe_image_needs_key_and_sends_a_png_to_the_vision_model(monkeypatc
     monkeypatch.setattr(tools.requests, "post", fake)
     assert tools.describe_image("QUJD", "Hindi")["text"].startswith("यह")
     assert seen[0]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_chat_survives_bad_messages(monkeypatch):
+    monkeypatch.setenv("TILDA_FAKE", "1")
+    from tilda import server as srv
+    c = srv.app.test_client()
+    for bad in ["hi", [1, 2, 3], [{"role": "user"}], None, {"a": 1}]:
+        assert c.post("/chat", json={"messages": bad}).status_code == 200
+        assert c.post("/talk", json={"messages": bad}).status_code == 200
+    assert c.post("/chat", json={"messages": [{"role": "user", "content": "hi"}, 5]}).get_json()["reply"] == "(demo reply) hi"

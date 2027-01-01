@@ -31,6 +31,13 @@ def jbody() -> dict:
     return j if isinstance(j, dict) else {}
 
 
+def clean_messages(v) -> list:
+    """Only real {role, content} chat turns; anything else (a string, numbers, a turn with no text) is dropped, so a bad request cannot crash a route."""
+    if not isinstance(v, list):
+        return []
+    return [m for m in v if isinstance(m, dict) and isinstance(m.get("content"), str) and isinstance(m.get("role", "user"), str)]
+
+
 def _ip() -> str:
     return (request.headers.get("X-Forwarded-For", request.remote_addr or "?")).split(",")[0].strip()[:64]
 
@@ -311,7 +318,7 @@ def do_translate():
 @app.post("/chat")
 def do_chat():
     j = jbody()
-    msgs, lang = j.get("messages", []), j.get("lang", "en-IN")
+    msgs, lang = clean_messages(j.get("messages")), j.get("lang", "en-IN")
     if os.environ.get("TILDA_FAKE"):
         return jsonify(reply="(demo reply) " + (msgs[-1]["content"] if msgs else ""))
     try:
@@ -328,7 +335,7 @@ def do_chat():
 def talk_route():
     """Streams the answer sentence by sentence, each with its voice, as one JSON object per line."""
     j = jbody()
-    msgs, lang = j.get("messages", []), j.get("lang", "en-IN")
+    msgs, lang = clean_messages(j.get("messages")), j.get("lang", "en-IN")
 
     def num(v):
         try:
