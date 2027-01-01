@@ -9,12 +9,13 @@ import ctypes
 EXE, OUT = sys.argv[1], Path(sys.argv[2]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 rows = []
+LOG = open(OUT / 'app.log', 'ab')
 proc = None
 
 
 def start():
     global proc
-    proc = subprocess.Popen([EXE], cwd=os.path.dirname(EXE))
+    proc = subprocess.Popen([EXE], cwd=os.path.dirname(EXE), stdout=LOG, stderr=LOG)
     time.sleep(12)
     ctypes.windll.user32.MoveWindow(win().handle, 0, 0, 1000, 720, True)
     time.sleep(2)
@@ -75,9 +76,13 @@ def row(what, fn):
             (OUT / f"{n:02d}.txt").write_text("\n".join(seen), encoding="utf-8")
         except Exception:
             pass
+    if proc.poll() is not None:  # the app died: note it, and open it again so the next rows still mean something
+        ok, note = False, f'APP CLOSED, code {proc.returncode & 0xFFFFFFFF:#x}'
     ImageGrab.grab().save(OUT / f"{n:02d}-{'PASS' if ok else 'FAIL'}.png")
     rows.append(f"| {n} | {what} | {'PASS' if ok else 'FAIL'} | {note} |")
     print(rows[-1], flush=True)
+    if proc.poll() is not None:
+        start()
 
 
 def first_open():
@@ -100,7 +105,7 @@ def to_home():
 
 
 def server(addr):
-    click("^Settings$"); scroll_to("For testing"); click("For testing"); scroll_to("Server address")
+    click("^Settings$"); ImageGrab.grab().save(OUT / "settings-after-click.png"); see("App language"); scroll_to("For testing"); click("For testing"); scroll_to("Server address")
     click("Server address"); keyboard.send_keys("^a"); type_(addr); keyboard.send_keys("{ESC}"); time.sleep(2)
     if not find("What can I help with"):
         click("^Back$")
@@ -157,3 +162,4 @@ row("Close the app and reopen: straight to Home, no setup again", reopen)
 ok = sum("| PASS |" in r for r in rows)
 (OUT / "RESULTS.md").write_text("| # | What I tried | Result | Note |\n|---|---|---|---|\n" + "\n".join(rows) + f"\n\n{ok} passed, {len(rows) - ok} failed\n", encoding="utf-8")
 proc.kill()
+subprocess.run(['powershell', '-c', "Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -MaxEvents 6 | Format-List TimeCreated,Message"], stdout=open(OUT / 'crash-events.txt', 'wb'))
