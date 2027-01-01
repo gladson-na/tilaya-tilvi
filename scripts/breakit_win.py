@@ -85,7 +85,9 @@ def first_open():
 
 
 def languages():
-    click("^Hindi$"); click("^Continue$", 2); see("demo code")
+    first = [e for e in win().descendants() if e.window_text() == "Hindi"][0].rectangle()  # the chip, not the notes menu below it
+    mouse.click(coords=(first.mid_point().x, first.mid_point().y)); time.sleep(1)
+    click("^Continue$", 2); see("demo code")
 
 
 def signup():
