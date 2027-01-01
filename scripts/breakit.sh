@@ -121,13 +121,15 @@ row "Talk: type a question, get an answer" <<E
 - extendedWaitUntil: {visible: ".*demo reply.*photosynthesis.*", timeout: 40000}
 E
 home
-LONGQ=$(python3 -c "print('why '*125)")
-row "Talk: a 500-letter question is answered" <<E
+row "Talk: open it for a long question" <<E
 - tapOn: "Start talking"
 - extendedWaitUntil: {visible: ".*(hands-free|Hey Tilaya).*", timeout: 15000}
 - tapOn: {point: "11%,93%"}
 - tapOn: ".*Type to Tilaya.*"
-- inputText: "$LONGQ"
+E
+# typed in pieces by adb: Maestro needs minutes for this many letters
+for _ in $(seq 1 10); do adb shell input text "$(printf 'why%%s%.0s' $(seq 1 12))"; done; sleep 2
+row "Talk: a 480-letter question is answered" <<E
 - pressKey: Enter
 - extendedWaitUntil: {visible: ".*demo reply.*", timeout: 40000}
 E

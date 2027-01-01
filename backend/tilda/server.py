@@ -634,7 +634,6 @@ def do_transcribe():
                     # Standby set: greeting languages the user really speaks. If none match, keep all.
                     own = [l for l in greeting_langs if l in mine]
                     if mine and not own:  # greeting was in a language the user did not choose: drop it
-                        os.unlink(wav)
                         return jsonify(text="", rejected=True)
                     ranked = rank_by_followup(own or greeting_langs, rest)
                     # the standby languages go first; Hindi and English stay only as last resorts
@@ -652,9 +651,8 @@ def do_transcribe():
             try:
                 res, main_log = transcribe(wav, lang, main_chain, timeout=8, hints=hints)
                 log += main_log
-                if lang == "unknown" and mine and res.language not in mine:
+                if lang == "unknown" and mine and res.language and res.language not in mine:
                     # auto-detect picked a language the user did not choose: drop it, never transcribe it
-                    os.unlink(wav)
                     return jsonify(text="", rejected=True, language=res.language)
                 res.text = tools.clean_tail(res.text)
                 shown = res.language if (lang == "unknown" and getattr(res, "language", None)) else lang
