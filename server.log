@@ -1,0 +1,51 @@
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://10.1.0.129:8000
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [01/Jan/2027 12:45:55] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:56:06] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:56:28] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:56:49] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:57:10] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:57:19] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:57:31] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:57:44] "POST /talk HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 12:57:45] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [01/Jan/2027 12:58:07] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:00:54] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:00:58] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:00:58] "POST /translate HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:00:59] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [01/Jan/2027 13:01:21] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:01:43] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:01:57] "POST /read HTTP/1.1" 200 -
+127.0.0.1 - - [01/Jan/2027 13:01:57] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [01/Jan/2027 13:02:47] "GET /health HTTP/1.1" 200 -
+[2027-01-01 13:03:04,703] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpn7z8o8tg.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:03:04] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:03:16,644] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpj7ndt0j8.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:03:16] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:03:28,525] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpbwk45qpi.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:03:28] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:03:40,446] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpuqvriwzx.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:03:40] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:03:52,566] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmp266t8lnk.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:03:52] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:04:04,911] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpqfui6p5s.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:04:04] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:04:16,896] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmp31a2m72f.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:04:16] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:04:28,932] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpzmgoyczg.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:04:28] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:04:40,425] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmp3rnjm9ah.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:04:40] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:04:53,640] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpox2op6oa.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:04:53] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:05:04,598] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmp6puw7mtj.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:05:04] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+[2027-01-01 13:05:16,663] ERROR in server: unhandled: [Errno 2] No such file or directory: '/tmp/tmpqgts4wl2.webm.wav'
+127.0.0.1 - - [01/Jan/2027 13:05:16] "[35m[1mPOST /transcribe HTTP/1.1[0m" 500 -
+127.0.0.1 - - [01/Jan/2027 13:05:36] "GET /health HTTP/1.1" 200 -

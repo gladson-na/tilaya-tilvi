@@ -1,0 +1,23 @@
+Running on test
+ > Flow 12
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Run flow when ".*What can I help with.*" is not visible...
+Run flow when ".*What can I help with.*" is not visible... SKIPPED
+Run flow when "Leave" is visible...
+Run flow when "Leave" is visible... SKIPPED
+Run flow when ".*What can I help with.*" is not visible...
+Run flow when ".*What can I help with.*" is not visible... SKIPPED
+Run flow when "Leave" is visible...
+Run flow when "Leave" is visible... SKIPPED
+Run flow when ".*What can I help with.*" is not visible...
+Run flow when ".*What can I help with.*" is not visible... SKIPPED
+Run flow when "Leave" is visible...
+Run flow when "Leave" is visible... SKIPPED
+Double tap on ".*Read text from a photo.*"... COMPLETED
+Assert that ".*Take photo.*" is visible... COMPLETED
+Wait for animation to end within 3000 ms... COMPLETED
+Press back... COMPLETED
+Assert that ".*What can I help with.*" is visible... COMPLETED
