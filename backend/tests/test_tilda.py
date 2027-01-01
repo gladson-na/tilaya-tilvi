@@ -1249,3 +1249,32 @@ def test_describe_image_needs_key_and_sends_a_png_to_the_vision_model(monkeypatc
     monkeypatch.setattr(tools.requests, "post", fake)
     assert tools.describe_image("QUJD", "Hindi")["text"].startswith("यह")
     assert seen[0]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_chat_survives_bad_messages(monkeypatch):
+    monkeypatch.setenv("TILDA_FAKE", "1")
+    from tilda import server as srv
+    c = srv.app.test_client()
+    for bad in ["hi", [1, 2, 3], [{"role": "user"}], None, {"a": 1}]:
+        assert c.post("/chat", json={"messages": bad}).status_code == 200
+        assert c.post("/talk", json={"messages": bad}).status_code == 200
+    assert c.post("/chat", json={"messages": [{"role": "user", "content": "hi"}, 5]}).get_json()["reply"] == "(demo reply) hi"
+
+
+def test_speech_in_a_language_not_picked_is_dropped_without_a_crash(monkeypatch):
+    """It used to delete the recording twice and answer 500, and Notes then retried that piece for ever."""
+    import io, wave
+    from tilda import server as srv
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(b"\0\0" * 16000)
+    heard = {}
+    monkeypatch.setattr(srv, "transcribe", lambda *a, **k: (Result("hello", "e", **heard), []))
+    c = srv.app.test_client()
+    def send():
+        return c.post("/transcribe", data={"audio": (io.BytesIO(b.getvalue()), "a.wav"), "lang": "auto", "mine": "hi-IN", "fast": "1"})
+    heard["language"] = "ta-IN"
+    r = send()
+    assert r.status_code == 200 and r.get_json()["rejected"] is True
+    heard["language"] = None  # the engine could not tell: keep the words
+    assert send().get_json()["text"]

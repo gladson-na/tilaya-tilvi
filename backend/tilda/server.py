@@ -11,6 +11,8 @@ import time
 from collections import OrderedDict, defaultdict, deque
 
 from .agent import interpret
+from urllib.parse import unquote
+
 from flask import Flask, Response, jsonify, request, send_from_directory
 
 from .engines import Engine, EngineError, GroqEngine, Result, SarvamEngine, WhisperEngine, default_chain
@@ -29,6 +31,13 @@ def jbody() -> dict:
     """The JSON body, or an empty dict when it is missing, broken or not an object (so a bad request cannot crash a route)."""
     j = request.get_json(silent=True)
     return j if isinstance(j, dict) else {}
+
+
+def clean_messages(v) -> list:
+    """Only real {role, content} chat turns; anything else (a string, numbers, a turn with no text) is dropped, so a bad request cannot crash a route."""
+    if not isinstance(v, list):
+        return []
+    return [m for m in v if isinstance(m, dict) and isinstance(m.get("content"), str) and isinstance(m.get("role", "user"), str)]
 
 
 def _ip() -> str:
@@ -130,7 +139,7 @@ def _honeypot():
 
 @app.before_request
 def _guard():
-    demo.start_request(request.headers.get("X-Tilda-Demo", ""))  # first: every route's Sarvam use is decided here
+    demo.start_request(unquote(request.headers.get("X-Tilda-Demo", "")))  # first: every route's Sarvam use is decided here
     ip = _ip()
     if ip in _BANNED:
         return jsonify(error="forbidden"), 403
@@ -291,6 +300,12 @@ def status():
     return jsonify(sarvam=sarvam, groq=groq, demo=demo, ready=demo or sarvam or groq)
 
 
+@app.post("/code")
+def check_code():
+    """Is the demo code in the header good right now? A POST, so the per-minute limit stops anyone guessing codes."""
+    return jsonify(valid=bool(demo.granted()))
+
+
 @app.post("/act")
 def act():
     return jsonify(interpret(jbody().get("text", "")))
@@ -311,7 +326,7 @@ def do_translate():
 @app.post("/chat")
 def do_chat():
     j = jbody()
-    msgs, lang = j.get("messages", []), j.get("lang", "en-IN")
+    msgs, lang = clean_messages(j.get("messages")), j.get("lang", "en-IN")
     if os.environ.get("TILDA_FAKE"):
         return jsonify(reply="(demo reply) " + (msgs[-1]["content"] if msgs else ""))
     try:
@@ -328,7 +343,7 @@ def do_chat():
 def talk_route():
     """Streams the answer sentence by sentence, each with its voice, as one JSON object per line."""
     j = jbody()
-    msgs, lang = j.get("messages", []), j.get("lang", "en-IN")
+    msgs, lang = clean_messages(j.get("messages")), j.get("lang", "en-IN")
 
     def num(v):
         try:
@@ -341,7 +356,7 @@ def talk_route():
     def gen():
         try:
             if os.environ.get("TILDA_FAKE"):
-                yield json.dumps({"text": talk_reply(msgs, lang)}) + "\n"
+                yield json.dumps({"text": "(demo reply) " + (msgs[-1]["content"] if msgs else "")}) + "\n"
                 return
             ctx = tools.context_for(msgs, lat, lon)
             if ctx["intent"]:
@@ -619,7 +634,6 @@ def do_transcribe():
                     # Standby set: greeting languages the user really speaks. If none match, keep all.
                     own = [l for l in greeting_langs if l in mine]
                     if mine and not own:  # greeting was in a language the user did not choose: drop it
-                        os.unlink(wav)
                         return jsonify(text="", rejected=True)
                     ranked = rank_by_followup(own or greeting_langs, rest)
                     # the standby languages go first; Hindi and English stay only as last resorts
@@ -637,9 +651,8 @@ def do_transcribe():
             try:
                 res, main_log = transcribe(wav, lang, main_chain, timeout=8, hints=hints)
                 log += main_log
-                if lang == "unknown" and mine and res.language not in mine:
+                if lang == "unknown" and mine and res.language and res.language not in mine:
                     # auto-detect picked a language the user did not choose: drop it, never transcribe it
-                    os.unlink(wav)
                     return jsonify(text="", rejected=True, language=res.language)
                 res.text = tools.clean_tail(res.text)
                 shown = res.language if (lang == "unknown" and getattr(res, "language", None)) else lang

@@ -4,10 +4,11 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+
 
 import 'api.dart';
 import 'personal_style.dart';
+import 'voice.dart';
 import 'widgets.dart';
 
 /// Two people, two languages. The other person's side is at the top, turned around so they can
@@ -23,7 +24,7 @@ class TranslateScreen extends StatefulWidget {
 class _TranslateScreenState extends State<TranslateScreen> {
   final _mic = Mic();
   final _player = AudioPlayer();
-  final _tts = FlutterTts();
+  final _tts = Voice();
   late String _me;
   String _other = 'en-IN';
   String _meHeard = '', _otherHeard = ''; // what each person said, in their own language
@@ -123,8 +124,8 @@ class _TranslateScreenState extends State<TranslateScreen> {
         _status = '';
       });
       await _speak(out, dst, me);
-    } catch (_) {
-      _set(() => _status = 'No internet. Try again.');
+    } catch (e) {
+      _set(() => _status = Api.why(e));
     } finally {
       _set(() => _busy = false);
     }

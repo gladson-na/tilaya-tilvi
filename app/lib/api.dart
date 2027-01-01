@@ -32,10 +32,30 @@ class Api {
   /// Random id made once on this phone (personal_style.dart), sent with every call so the
   /// admin dashboard can count distinct users without needing anyone to sign in.
   static String deviceId = '';
-  static String demoCode = ''; // sent only with transcribe; empty means no paid engine
+  static String demoCode = ''; // sent with every call; empty means no paid engine
 
-  static Map<String, String> get jsonHeaders =>
-      {'Content-Type': 'application/json', 'X-Tilda-Key': _key, 'X-Tilda-Device': deviceId};
+  static Map<String, String> get headers => {
+        'X-Tilda-Key': _key,
+        'X-Tilda-Device': deviceId,
+        if (demoCode.isNotEmpty) 'X-Tilda-Demo': Uri.encodeComponent(demoCode), // headers must be plain ASCII
+      };
+  static Map<String, String> get jsonHeaders => {'Content-Type': 'application/json', ...headers};
+
+  /// False only when the server says the code is wrong, expired or used up. No internet counts as fine: it is checked again with every call.
+  static Future<bool> codeOk(String code) async {
+    if (code.isEmpty) return true;
+    try {
+      final res = await http.post(Uri.parse('$base/code'), headers: {...headers, 'X-Tilda-Demo': Uri.encodeComponent(code)}).timeout(const Duration(seconds: 20));
+      return (jsonDecode(res.body) as Map<String, dynamic>)['valid'] != false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// What to tell the person when a call failed: the daily limit is not an internet problem.
+  static String why(Object e) => '$e'.contains('free_limit')
+      ? 'You have used today\'s free turns. They come back tomorrow.'
+      : 'No internet. Try again.';
 
   /// Slow internet: switched on by hand in Settings, or by itself when uploads take too long (2G).
   static bool saver = false;
@@ -76,13 +96,11 @@ class Api {
   static Future<Map<String, dynamic>> transcribe(Uint8List wav, String lang, List<String> mine,
       {bool fast = false, String ext = 'wav', String session = '', List<double>? voiceprint, bool enroll = false}) async {
     final req = http.MultipartRequest('POST', Uri.parse('$base/transcribe'))
-      ..headers['X-Tilda-Key'] = _key
-      ..headers['X-Tilda-Device'] = deviceId
+      ..headers.addAll(headers)
       ..fields['lang'] = lang
       ..fields['mine'] = mine.join(',')
       ..fields['piece'] = 'n${DateTime.now().microsecondsSinceEpoch}'
       ..files.add(http.MultipartFile.fromBytes('audio', wav, filename: 'a.$ext'));
-    if (demoCode.isNotEmpty) req.headers['X-Tilda-Demo'] = demoCode;
     if (fast) req.fields['fast'] = '1';
     if (session.isNotEmpty) req.fields['session'] = session; // room mode: lets the server tell speakers apart by voice
     if (enroll) {
@@ -217,9 +235,7 @@ class Api {
   /// One conversation turn, streamed: each event is {text, audio?, intent?, error?}.
   static Stream<Map<String, dynamic>> talk(List<Map<String, String>> messages, String lang, {double? lat, double? lon}) async* {
     final req = http.Request('POST', Uri.parse('$base/talk'))
-      ..headers['Content-Type'] = 'application/json'
-      ..headers['X-Tilda-Key'] = _key
-      ..headers['X-Tilda-Device'] = deviceId
+      ..headers.addAll(jsonHeaders)
       ..body = jsonEncode({'messages': messages, 'lang': lang, 'voice': !slow, if (lat != null) 'lat': lat, if (lon != null) 'lon': lon});
     final resp = await http.Client().send(req).timeout(const Duration(seconds: 60));
     await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {

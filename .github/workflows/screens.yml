@@ -1,16 +1,45 @@
 name: screens
-# Takes screenshots of the newest released app on a virtual phone. Run by hand from the Actions tab.
-on: workflow_dispatch
+# Tries to break the app on a virtual phone and a Windows PC, with a photo of every try. Run by hand from the Actions tab.
+# run_id: a build-apps run to test. Left empty, it tests the released app.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "build-apps run to test (empty: the released app)", default: "" }
+      only: { description: "phone or windows (empty: both)", default: "" }
 permissions:
   contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TILDA_FAKE: "1"
+  TILDA_RATE_PER_MIN: "1000"
+  TILDA_FREE_DAILY_CAP: "1000"
+  TILDA_DEMO_CODES: '{"amber-owl-11":{"minutes":30,"expires":"2099-01-01"}}'
 jobs:
-  screens:
+  phone:
+    if: inputs.only != 'windows'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Get the newest app
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release download latest -p tilaya-tilvi.apk -D out --repo "$GITHUB_REPOSITORY"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Get the app
+        run: |
+          if [ -n "${{ inputs.run_id }}" ]; then gh run download "${{ inputs.run_id }}" -n tilda-android-apk -D out && mv out/app-release.apk out/app.apk
+          else gh release download latest -p tilaya-tilvi.apk -O out.apk && mkdir -p out && mv out.apk out/app.apk; fi
+      - name: Start the demo server
+        working-directory: backend
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          pip install -q -r requirements.txt
+          PORT=8000 nohup python -m tilda.server > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 2; done
+      - name: Install Maestro (taps by the words on the screen)
+        run: |
+          curl -sSfL -o /tmp/m.zip https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip
+          unzip -q /tmp/m.zip -d "$HOME" && echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
       - name: Allow the virtual phone to run fast
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -22,13 +51,47 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/screens.sh out/tilaya-tilvi.apk shots
+          script: bash scripts/breakit.sh out/app.apk shots
+      - if: always()
+        run: cp /tmp/server.log shots/ || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: tilda-screens, path: shots }
-
+        with: { name: breakit-phone, path: shots }
       - name: Keep the pictures on a branch
+        env: { B: "screens-out${{ inputs.run_id == '' && '-before' || '' }}" }
         if: always()
+        shell: bash
         run: |
-          cd shots && git init -q -b screens-out && git config user.name ci && git config user.email ci@example.com
-          git add -A && git commit -q -m "screens" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out
+          cd shots && git init -q -b $B && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -q -m "${{ inputs.run_id || 'released app' }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B
+
+  windows:
+    if: inputs.only != 'phone'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Get the app
+        run: |
+          if [ -n "${{ inputs.run_id }}" ]; then gh run download "${{ inputs.run_id }}" -n tilda-windows -D app-win
+          else gh release download latest -p tilaya-tilvi-windows.zip && 7z x -oapp-win tilaya-tilvi-windows.zip >/dev/null; fi
+          ls app-win
+      - name: Start the demo server and run the tries
+        run: |
+          pip install -q -r backend/requirements.txt pywinauto pillow
+          (cd backend && PORT=8000 python -m tilda.server > ../server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 2; done
+          PYTHONIOENCODING=utf-8 python scripts/breakit_win.py "$(cygpath -w "$PWD/$(ls app-win/*.exe | head -1)")" shots-win
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: breakit-windows, path: shots-win }
+      - name: Keep the pictures on a branch
+        env: { B: "screens-out-win${{ inputs.run_id == '' && '-before' || '' }}" }
+        if: always()
+        shell: bash
+        run: |
+          cd shots-win && git init -q -b $B && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -q -m "${{ inputs.run_id || 'released app' }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B

@@ -93,3 +93,11 @@ def test_server_grants_only_with_header(monkeypatch, tmp_path):
     client.post("/chat", json={"messages": [{"role": "user", "content": "hi"}]},
                 headers={"X-Tilda-Demo": "c1"})
     assert seen.get("key") == "paid-key"
+
+
+def test_code_route_says_valid_only_for_a_good_code(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, {"c1": {"minutes": 30, "expires": "2999-01-01"}, "old": {"minutes": 30, "expires": "2020-01-01"}})
+    from tilda import server
+    client = server.app.test_client()
+    for code, want in [("c1", True), ("old", False), ("nope", False), ("", False)]:
+        assert client.post("/code", headers={"X-Tilda-Demo": code}).get_json()["valid"] is want

@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import 'api.dart';
@@ -14,6 +13,7 @@ import 'live_stt.dart';
 import 'personal_style.dart';
 import 'screen_saved.dart';
 import 'store.dart';
+import 'voice.dart';
 import 'widgets.dart';
 
 /// A live camera inside Tilaya. Point it at a sign, a medicine strip or a bill, tap the big button,
@@ -29,7 +29,7 @@ class CaptureScreen extends StatefulWidget {
 
 class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserver {
   final _player = AudioPlayer();
-  final _tts = FlutterTts();
+  final _tts = Voice();
   final _stt = LiveStt();
   bool _asking = false; // listening for a question about the product
   String _asked = ''; // the question being asked right now

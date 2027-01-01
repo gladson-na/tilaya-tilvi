@@ -83,8 +83,8 @@ jobs:
       - name: Use the same signing key every build so updates install over the old app
         run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
         working-directory: app
-      - name: Unit tests for the call-words
-        run: flutter test test/callwords_test.dart
+      - name: Unit tests
+        run: rm -f test/widget_test.dart && flutter test  # that file is Flutter's own sample, not ours
         working-directory: app
       - name: Let the screen fill the camera hole and rounded corners
         run: |
