@@ -71,7 +71,8 @@ def row(what, fn):
     except Exception as e:  # any failure is a FAIL row, and the next rows still run
         ok, note = False, str(e)[:90]
         try:
-            (OUT / f"{n:02d}.txt").write_text("\n".join(repr(d.window_text()) for d in win().descendants()), encoding="utf-8")
+            seen = [f"{d.element_info.control_type}:{d.window_text()!r}@{d.rectangle().mid_point()}" for d in win().descendants()]
+            (OUT / f"{n:02d}.txt").write_text("\n".join(seen), encoding="utf-8")
         except Exception:
             pass
     ImageGrab.grab().save(OUT / f"{n:02d}-{'PASS' if ok else 'FAIL'}.png")

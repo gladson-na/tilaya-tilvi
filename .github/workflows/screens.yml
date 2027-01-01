@@ -55,6 +55,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: breakit-phone, path: shots }
+      - name: Keep the pictures on a branch
+        if: always()
+        shell: bash
+        run: |
+          cd shots && git init -q -b screens-out && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -q -m "${{ inputs.run_id || 'released app' }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out
 
   windows:
     runs-on: windows-latest
@@ -78,3 +84,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: breakit-windows, path: shots-win }
+      - name: Keep the pictures on a branch
+        if: always()
+        shell: bash
+        run: |
+          cd shots-win && git init -q -b screens-out-win && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -q -m "${{ inputs.run_id || 'released app' }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out-win
