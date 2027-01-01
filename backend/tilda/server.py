@@ -11,6 +11,8 @@ import time
 from collections import OrderedDict, defaultdict, deque
 
 from .agent import interpret
+from urllib.parse import unquote
+
 from flask import Flask, Response, jsonify, request, send_from_directory
 
 from .engines import Engine, EngineError, GroqEngine, Result, SarvamEngine, WhisperEngine, default_chain
@@ -137,7 +139,7 @@ def _honeypot():
 
 @app.before_request
 def _guard():
-    demo.start_request(request.headers.get("X-Tilda-Demo", ""))  # first: every route's Sarvam use is decided here
+    demo.start_request(unquote(request.headers.get("X-Tilda-Demo", "")))  # first: every route's Sarvam use is decided here
     ip = _ip()
     if ip in _BANNED:
         return jsonify(error="forbidden"), 403

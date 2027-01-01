@@ -149,6 +149,17 @@ class _NotesScreenState extends State<NotesScreen> {
     } catch (_) {}
   }
 
+  bool _tapped = false; // a second tap while the first is still working does nothing (no double "Start recording" question)
+  Future<void> _once(Future<void> Function() f) async {
+    if (_tapped) return;
+    _tapped = true;
+    try {
+      await f();
+    } finally {
+      _tapped = false;
+    }
+  }
+
   Future<void> _start() async {
     if (!await _mic.permit()) {
       _set(() => _status = 'Please allow the microphone for Tilaya.');
@@ -356,6 +367,31 @@ class _NotesScreenState extends State<NotesScreen> {
     } catch (_) {}
   }
 
+  /// After a dropped connection: send the kept speech again, then finish the notes.
+  Future<void> _retry() async {
+    _set(() {
+      _summarising = true;
+      _status = 'Making your notes...';
+    });
+    await _finishNotes();
+  }
+
+  /// Back while something is recording or not yet sent: ask first, so a slip of the finger never loses speech.
+  Future<void> _confirmLeave() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Leave this page?')),
+        content: Text(tr('The part that is not written down yet will be lost.')),
+        actions: [
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Leave')))),
+          TapScale(child: TextButton(onPressed: () => Navigator.pop(c, false), child: Text(_on ? tr('Keep recording') : tr('Stay')))),
+        ],
+      ),
+    );
+    if (ok == true && mounted) Navigator.of(context).pop();
+  }
+
   Future<void> _stop() async {
     _cut?.cancel();
     _lvlT?.cancel();
@@ -370,11 +406,18 @@ class _NotesScreenState extends State<NotesScreen> {
       _summarising = true;
       _status = 'Making your notes...';
     });
+    await _finishNotes();
+  }
+
+  Future<void> _finishNotes() async {
     await _drain();
     if (_waiting.isNotEmpty) {
-      // the last part never reached the server: say so, rather than claiming it is kept
-      _waiting.clear();
-      _set(() => _status = 'The internet dropped, so the last part is not in your notes.');
+      // some speech never reached the server: keep it here until the internet is back
+      _set(() {
+        _summarising = false;
+        _status = 'No internet. Your recording is kept while this page is open. Tap Try again when you are connected.';
+      });
+      return;
     }
     if (_spoken.trim().length < 20) {
       _set(() {
@@ -533,7 +576,12 @@ class _NotesScreenState extends State<NotesScreen> {
   Widget build(BuildContext context) {
     final tabs = _tabs;
     if (!tabs.any((t) => t.$1 == _tab)) _tab = 0;
-    return Scaffold(
+    return PopScope(
+      canPop: !_on && _waiting.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
       backgroundColor: kNavy,
       appBar: AppBar(title: Text(tr('Notes')), actions: [TapScale(child: IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Saved', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedScreen()))))]),
       body: GlowFrame(
@@ -593,7 +641,9 @@ class _NotesScreenState extends State<NotesScreen> {
               const SizedBox(height: 8),
               TilayaStatus(text: _status, icon: _summarising ? Icons.hourglass_top : Icons.notes),
               const SizedBox(height: 8),
-              if (!_on && !_summarising && _spoken.trim().length >= 20 && _summary.isEmpty)
+              if (!_on && !_summarising && _waiting.isNotEmpty)
+                TapScale(child: TextButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh), label: Text(tr('Try again')))),
+              if (!_on && !_summarising && _waiting.isEmpty && _spoken.trim().length >= 20 && _summary.isEmpty)
                 TapScale(child: TextButton.icon(onPressed: _makeSummary, icon: const Icon(Icons.auto_awesome), label: Text(tr('Make summary')))),
               if (_on)
                 Padding(
@@ -637,7 +687,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     height: 56,
                     child: TapScale(child: FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: _on ? const Color(0xFFB3261E) : kPrimary, foregroundColor: Colors.white),
-                      onPressed: _summarising ? null : (_on ? _stop : _start),
+                      onPressed: _summarising ? null : () => _once(_on ? _stop : _start),
                       child: Text(_on ? 'Stop and make notes' : (_spoken.isEmpty ? 'Start notes' : 'Start again'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     )),
                   ),
@@ -647,6 +697,6 @@ class _NotesScreenState extends State<NotesScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

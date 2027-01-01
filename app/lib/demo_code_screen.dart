@@ -16,10 +16,24 @@ class DemoCodeScreen extends StatefulWidget {
 }
 
 class _DemoCodeScreenState extends State<DemoCodeScreen> {
-  bool _enter = false;
+  bool _enter = false, _checking = false, _bad = false;
   final _code = TextEditingController();
 
   Future<void> _finish(String code) async {
+    if (_checking) return;
+    setState(() {
+      _checking = true;
+      _bad = false;
+    });
+    final ok = await Api.codeOk(code);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _checking = false;
+        _bad = true;
+      });
+      return;
+    }
     widget.style.demoCode = code;
     widget.style.codeAsked = true;
     Api.demoCode = code;
@@ -54,12 +68,13 @@ class _DemoCodeScreenState extends State<DemoCodeScreen> {
                 TextField(
                   controller: _code,
                   autofocus: true,
-                  decoration: const InputDecoration(hintText: 'Enter the code', border: OutlineInputBorder()),
+                  decoration: InputDecoration(
+                      hintText: 'Enter the code', border: const OutlineInputBorder(), errorText: _bad ? tr('That code is not valid. Check it and try again.') : null, errorMaxLines: 3),
                 ),
                 const SizedBox(height: 16),
                 TapScale(child: FilledButton(
-                  onPressed: () => _finish(_code.text.trim()),
-                  child: Padding(padding: EdgeInsets.all(12), child: Text(tr('Continue'))),
+                  onPressed: _checking ? null : () => _finish(_code.text.trim()),
+                  child: Padding(padding: EdgeInsets.all(12), child: Text(_checking ? 'Checking…' : tr('Continue'))),
                 )),
                 const SizedBox(height: 8),
                 TextButton(onPressed: () => setState(() => _enter = false), child: Text(tr('Back'))),

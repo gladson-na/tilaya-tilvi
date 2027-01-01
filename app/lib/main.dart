@@ -302,15 +302,40 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
     );
     if (v == null) return;
+    Api.base = _url.text.trim();
+    if (!await Api.codeOk(v)) {
+      if (ctx.mounted) {
+        await showDialog<void>(
+          context: ctx,
+          builder: (d) => AlertDialog(
+            content: Text(tr('That code is not valid. Check it and try again.')),
+            actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('OK'))],
+          ),
+        );
+      }
+      return;
+    }
     _style.demoCode = v;
     Api.demoCode = v;
     await _style.save();
     if (mounted) setState(() {});
   }
 
+  bool _opening = false; // stopping the microphone takes a moment: a second tap in that time must not open the page twice
+
+  Future<void> _stopHearing() async {
+    _opening = true;
+    try {
+      await _hearHome.stop();
+    } finally {
+      _opening = false;
+    }
+  }
+
   Future<void> _open(Widget w) async {
+    if (_opening) return;
     Api.base = _url.text.trim();
-    await _hearHome.stop();
+    await _stopHearing();
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
     _startHearHome();
@@ -791,7 +816,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     try {
       final recent = _history.length > 12 ? _history.sublist(_history.length - 12) : _history;
       final req = http.Request('POST', Uri.parse('${_url.text.trim()}/talk'))
-        ..headers['Content-Type'] = 'application/json'
+        ..headers.addAll(Api.jsonHeaders)
         ..body = jsonEncode({'messages': recent, 'lang': lang});
       final resp = await http.Client().send(req).timeout(const Duration(seconds: 60));
       await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {
@@ -838,7 +863,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_voiceBadUntil != null && DateTime.now().isBefore(_voiceBadUntil!)) throw Exception('server voice is down, using the phone voice');
       final res = await http
           .post(Uri.parse('${_url.text.trim()}/speak'),
-              headers: {'Content-Type': 'application/json'}, body: jsonEncode({'text': text, 'lang': lang}))
+              headers: Api.jsonHeaders, body: jsonEncode({'text': text, 'lang': lang}))
           .timeout(const Duration(seconds: 40));
       final j = jsonDecode(res.body) as Map<String, dynamic>;
       if (j['audio'] == null) throw Exception(j['error'] ?? 'no audio');
@@ -937,6 +962,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (netOk && !cooling) {
           try {
             final req = http.MultipartRequest('POST', Uri.parse('${_url.text.trim()}/transcribe'))
+              ..headers.addAll(Api.headers)
               ..fields['lang'] = _sessLang[sess] ?? 'auto'
               ..fields['mine'] = _style.myLangs.join(',')
               ..fields['piece'] = name
@@ -1098,7 +1124,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _openSettings() async {
-    await _hearHome.stop();
+    if (_opening) return;
+    await _stopHearing();
     if (Platform.isAndroid) {
       try {
         _nativeOn = await _native.invokeMethod<bool>('enabled') ?? false;
@@ -1159,7 +1186,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     title: Text(tr('Demo code')),
                     subtitle: Text(_style.demoCode.isEmpty ? 'Only for buyer demos' : 'Set'),
                     trailing: TapScale(child: TextButton(
-                      onPressed: () => _editDemoCode(ctx),
+                      onPressed: () async {
+                        await _editDemoCode(ctx);
+                        if (ctx.mounted) setSheet(() {});
+                      },
                       child: Text(tr('Enter')),
                     )),
                   ),

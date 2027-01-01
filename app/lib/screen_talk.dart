@@ -294,7 +294,7 @@ class _TalkScreenState extends State<TalkScreen> {
       _empty = 0;
       await _ask(text);
     } catch (e) {
-      _set(() => _status = 'Could not reach the server. Check the internet and try again.');
+      _set(() => _status = Api.why(e));
       _finishing = false;
       await _stopAll();
     }
@@ -342,6 +342,7 @@ class _TalkScreenState extends State<TalkScreen> {
     var answer = '';
     var spoke = false;
     var wantCamera = false;
+    var why = 'Sorry, I could not answer that right now. Please try again.';
     var chain = Future<void>.value();
     try {
       final recent = _history.length > 12 ? _history.sublist(_history.length - 12) : _history;
@@ -355,6 +356,7 @@ class _TalkScreenState extends State<TalkScreen> {
             if (said.length > _fbText.length) _fbText = said;
           });
         }
+        if (j['error'] == 'free_limit') why = Api.why('free_limit');
         final t = (j['text'] ?? '') as String;
         if (t.isNotEmpty) {
           answer = answer.isEmpty ? t : '$answer $t';
@@ -373,13 +375,15 @@ class _TalkScreenState extends State<TalkScreen> {
           }).catchError((_) {});
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      why = Api.why(e);
+    }
     await chain;
     if (gen != _gen) {
       _finishing = false;
       return;
     }
-    if (answer.isEmpty) answer = 'Sorry, I could not answer that right now. Please try again.';
+    if (answer.isEmpty) answer = why;
     _showAnswer(answer, final_: true);
     _history.add({'role': 'assistant', 'content': answer});
     if (!mounted) return;

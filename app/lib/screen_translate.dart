@@ -123,8 +123,8 @@ class _TranslateScreenState extends State<TranslateScreen> {
         _status = '';
       });
       await _speak(out, dst, me);
-    } catch (_) {
-      _set(() => _status = 'No internet. Try again.');
+    } catch (e) {
+      _set(() => _status = Api.why(e));
     } finally {
       _set(() => _busy = false);
     }
