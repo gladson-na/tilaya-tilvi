@@ -78,8 +78,9 @@ void Evaluate() {
 LRESULT CALLBACK KeyProc(int code, WPARAM wparam, LPARAM lparam) {
   if (code == HC_ACTION && !g_combos.empty()) {
     const auto* k = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lparam);
-    // Ignore our own typing (injected keys), so it cannot start a loop.
-    if (!(k->flags & LLKHF_INJECTED)) {
+    // Ignore our own typing (injected keys), so it cannot start a loop. The automatic tests press keys this way, so they may ask for them.
+    static const bool test_keys = GetEnvironmentVariableW(L"TILDA_TEST_KEYS", nullptr, 0) > 0;
+    if (test_keys || !(k->flags & LLKHF_INJECTED)) {
       bool down = wparam == WM_KEYDOWN || wparam == WM_SYSKEYDOWN;
       bool up = wparam == WM_KEYUP || wparam == WM_SYSKEYUP;
       if (down || up) {
@@ -341,6 +342,9 @@ void RegisterHotkey(flutter::BinaryMessenger* messenger) {
           EncodableValue got = GrabRegion();
           RaiseApp();
           result->Success(got);
+        } else if (call.method_name() == "raise") {
+          RaiseApp();
+          result->Success();
         } else if (call.method_name() == "typeText") {
           const auto* text = std::get_if<std::string>(call.arguments());
           if (text) TypeText(*text);

@@ -29,6 +29,7 @@ class PersonalStyle {
   List<double>? voiceprint; // this person's own voice fingerprint, kept only here - never stored by the server
   bool codeAsked = false; // the first-open question about a demo code has been answered (either way)
   bool signupAsked = false; // the sign-up screen has been answered or skipped
+  bool shortcutsSeen = false; // Windows: the shortcut lesson has been finished or skipped
   String userName = '';
   int userAge = 0; // 0 = not given
   String uiLang = 'en'; // buttons and text language, changed only by hand
@@ -93,6 +94,7 @@ class PersonalStyle {
       if (j['demoCode'] is String) demoCode = j['demoCode'] as String;
       codeAsked = j['codeAsked'] == true;
       signupAsked = j['signupAsked'] == true;
+      shortcutsSeen = j['shortcutsSeen'] == true;
       if (j['userName'] is String) userName = j['userName'] as String;
       if (j['userAge'] is num) userAge = (j['userAge'] as num).toInt();
       if (j['voiceprint'] is List) voiceprint = (j['voiceprint'] as List).map((e) => (e as num).toDouble()).toList();
@@ -131,6 +133,7 @@ class PersonalStyle {
           'demoCode': demoCode,
           'codeAsked': codeAsked,
           'signupAsked': signupAsked,
+          'shortcutsSeen': shortcutsSeen,
           'userName': userName,
           'userAge': userAge,
           if (voiceprint != null) 'voiceprint': voiceprint,
