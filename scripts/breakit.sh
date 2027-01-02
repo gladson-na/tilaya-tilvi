@@ -9,6 +9,8 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=120000
 T="$OUT/RESULTS.md"; printf '| # | What I tried | Result |\n|---|---|---|\n' > "$T"
 adb install -r "$APK" >/dev/null
 for p in RECORD_AUDIO CAMERA POST_NOTIFICATIONS ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do adb shell pm grant "$PKG" android.permission.$p >/dev/null 2>&1 || true; done
+# The slow virtual phone sometimes puts "Pixel Launcher isn't responding" over the app. Hidden here; a freeze of OUR app is caught in the log below.
+adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 20
 adb logcat -G 16M; adb logcat -c
 n=0
 # row "what was tried" <<< "maestro steps": passes only if every step works; always leaves a photo
@@ -251,7 +253,7 @@ shot "$2"; adb shell input keyevent 4; sleep 2; }
 open_shot "பேச்சைக் குறிப்புகளாக" notes
 open_shot "இருவர், இரண்டு" translate
 adb logcat -d > /tmp/log.txt
-grep -A15 "FATAL EXCEPTION" /tmp/log.txt | grep -A15 "$PKG" > "$OUT/crashes.txt"; grep "Unhandled Exception" -A6 /tmp/log.txt >> "$OUT/crashes.txt"
+grep -A15 "FATAL EXCEPTION" /tmp/log.txt | grep -A15 "$PKG" > "$OUT/crashes.txt"; grep "Unhandled Exception" -A6 /tmp/log.txt >> "$OUT/crashes.txt"; grep "ANR in $PKG" -A4 /tmp/log.txt >> "$OUT/crashes.txt"
 n=$((n+1)); [ -s "$OUT/crashes.txt" ] && r=FAIL || r=PASS
 echo "| $n | No crash or hidden error in the phone's log during all of the above | $r |" | tee -a "$T"
 echo "$(grep -c '| PASS |' "$T") passed, $(grep -c '| FAIL |' "$T") failed" | tee -a "$T"
