@@ -185,6 +185,24 @@ def reopen():
     proc.kill(); time.sleep(3); start(); see("What can I help with", 40)
 
 
+def one_meeting_box():
+    close_all(); press("Ctrl", "Shift", "Space"); press("Ctrl", "Shift", "Space"); see("Start a meeting", 8)
+    click("^Cancel$")
+    if find("^Start a meeting$"):
+        raise AssertionError("a second box was stacked")
+
+
+def small_tamil():
+    """Smallest sensible window and the longest language: a photo of each page to look at."""
+    close_all(); click("^Settings$"); click("^தமிழ்$"); ImageGrab.grab().save(OUT / "ta-settings.png"); keyboard.send_keys("{ESC}"); time.sleep(1)
+    h = win().handle
+    for name, size in (("big", (1000, 720)), ("small", (480, 560))):
+        ctypes.windll.user32.MoveWindow(h, 0, 0, *size, True); time.sleep(2)
+        ImageGrab.grab((0, 0, *size)).save(OUT / f"ta-{name}-home.png")
+        press("Ctrl", "Shift", "Space"); ImageGrab.grab((0, 0, *size)).save(OUT / f"ta-{name}-meeting.png"); click("^ரத்து")
+    ctypes.windll.user32.MoveWindow(h, 0, 0, 1000, 720, True)
+
+
 start()
 row("The app opens on the language page", first_open)
 row("Pick a language, double click Continue: the next page opens once", languages)
@@ -205,6 +223,8 @@ row("Talk: type a question, get an answer", ask("What is photosynthesis", "demo 
 row("Server unreachable (no internet): address changed", lambda: (close_all(), server("http://127.0.0.1:9")))
 row("No internet, Talk: says so plainly", ask("hello", "internet"))
 row("Close the app and reopen: straight to Home, no setup again", reopen)
+row("Meeting shortcut pressed twice: only one box", one_meeting_box)
+row("Tamil, big and small window: photos taken", small_tamil)
 ok = sum("| PASS |" in r for r in rows)
 (OUT / "RESULTS.md").write_text("| # | What I tried | Result | Note |\n|---|---|---|---|\n" + "\n".join(rows) + f"\n\n{ok} passed, {len(rows) - ok} failed\n", encoding="utf-8")
 proc.kill()

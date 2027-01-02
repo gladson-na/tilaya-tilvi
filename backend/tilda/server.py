@@ -82,7 +82,8 @@ _PRO: set[str] = set()  # shortcut: resets on restart, reloaded from _PRO_FILE b
 _REVOKED = {d.strip() for d in os.environ.get("TILDA_REVOKED_DEVICES", "").split(",") if d.strip()}
 _USER_DAY: dict[str, dict] = {}  # device/user id -> {"day", "n"}, for the free-tier cap; shortcut: resets on restart, same as _DAY above
 # Routes that don't use paid speech/AI credits, so they're not capped by the free-tier limit.
-_UNCAPPED_ROUTES = {"/feedback", "/relabel"}
+_UNCAPPED_ROUTES = {"/feedback", "/relabel", "/code", "/grammar", "/translit"}  # the last two follow each piece of speech by themselves
+_PIECES_PER_USE = 20  # a note or meeting arrives in pieces of 10 to 20 seconds: about 5 minutes of it is one use
 
 
 def _load_pro() -> None:
@@ -170,11 +171,15 @@ def _guard():
     _log_usage(device)
     if _DAY["n"] > int(os.environ.get("TILDA_DAILY_CAP", "3000")):
         return jsonify(error="daily limit reached"), 429
-    if device and device not in _PRO and request.path not in _UNCAPPED_ROUTES:
+    if device and device not in _PRO and not demo.granted() and request.path not in _UNCAPPED_ROUTES:  # a demo code has its own minutes
         rec = _USER_DAY.setdefault(device, {"day": "", "n": 0})
         if rec["day"] != day:
-            rec.update(day=day, n=0)
-        rec["n"] += 1
+            rec.update(day=day, n=0, pieces=0)
+        if request.path == "/transcribe" and request.form.get("session"):
+            rec["pieces"] += 1
+            rec["n"] += rec["pieces"] % _PIECES_PER_USE == 1
+        else:
+            rec["n"] += 1
         if rec["n"] > int(os.environ.get("TILDA_FREE_DAILY_CAP", "50")):
             return jsonify(error="free_limit", message="Free plan: 50 uses a day. ₹99/month or ₹999/year removes the limit."), 429
     return None

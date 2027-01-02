@@ -230,6 +230,26 @@ row "Back on Home leaves the app; reopening works" <<E
 - launchApp: {stopApp: false}
 - extendedWaitUntil: {visible: ".*What can I help with.*", timeout: 60000}
 E
+# a small phone with larger text, in Tamil (the longest words): a photo of every page to look at
+adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; sleep 3
+shot() { sleep 2; adb exec-out screencap -p > "$OUT/small-$1.png"; }
+row "Small phone, large text, Tamil: Settings switches the language" <<E
+- launchApp: {stopApp: false}
+- extendedWaitUntil: {visible: ".*What can I help with.*", timeout: 60000}
+- tapOn: {point: "90%,9%"}
+- extendedWaitUntil: {visible: ".*App language.*", timeout: 15000}
+- tapOn: "தமிழ்"
+E
+shot settings; adb shell input keyevent 4; shot home
+open_shot() { # words on Home, file name
+row "Small phone, Tamil: $2 opens" <<E
+- scrollUntilVisible: {element: {text: ".*$1.*"}}
+- tapOn: ".*$1.*"
+- waitForAnimationToEnd: {timeout: 4000}
+E
+shot "$2"; adb shell input keyevent 4; sleep 2; }
+open_shot "பேச்சைக் குறிப்புகளாக" notes
+open_shot "இருவர், இரண்டு" translate
 adb logcat -d > /tmp/log.txt
 grep -A15 "FATAL EXCEPTION" /tmp/log.txt | grep -A15 "$PKG" > "$OUT/crashes.txt"; grep "Unhandled Exception" -A6 /tmp/log.txt >> "$OUT/crashes.txt"
 n=$((n+1)); [ -s "$OUT/crashes.txt" ] && r=FAIL || r=PASS

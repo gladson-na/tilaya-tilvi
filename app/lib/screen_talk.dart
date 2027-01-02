@@ -492,7 +492,7 @@ class _TalkScreenState extends State<TalkScreen> {
             TapScale(child: TextButton.icon(
               onPressed: _toggleHandsFree,
               icon: Icon(_handsFree ? Icons.hearing : Icons.hearing_disabled, color: kPrimary, size: 20),
-              label: Text(_handsFree ? 'Say "Hey Tilaya" or tap the mic. Tap here to turn off.' : 'Hands-free is off. Tap to turn on.',
+              label: Text(tr(_handsFree ? 'Say "Hey Tilaya" or tap the mic. Tap here to turn off.' : 'Hands-free is off. Tap to turn on.'),
                   style: const TextStyle(color: kSub, fontSize: 14)),
             )),
           if (!_active && _wakeHeard.isNotEmpty)
@@ -503,7 +503,7 @@ class _TalkScreenState extends State<TalkScreen> {
           if (_status.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: Text(_status, textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 16)),
+              child: Text(tr(_status), textAlign: TextAlign.center, style: const TextStyle(color: kSub, fontSize: 16)),
             ),
           Expanded(
             child: ListView(
@@ -545,7 +545,7 @@ class _TalkScreenState extends State<TalkScreen> {
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _typed(),
                     decoration: InputDecoration(
-                      hintText: 'Type to Tilaya in any language',
+                      hintText: tr('Type to Tilaya in any language'),
                       hintStyle: const TextStyle(color: kSub),
                       filled: true,
                       fillColor: kMint,
@@ -569,7 +569,7 @@ class _TalkScreenState extends State<TalkScreen> {
                 child: FilledButton.icon(
                   onPressed: _toggle,
                   icon: Icon(_active ? Icons.stop_rounded : Icons.mic),
-                  label: Text(_active ? 'Finish speaking' : 'Start talking', textAlign: TextAlign.center),
+                  label: Text(tr(_active ? 'Finish speaking' : 'Start talking'), textAlign: TextAlign.center),
                 ),
               ),
             ]),
