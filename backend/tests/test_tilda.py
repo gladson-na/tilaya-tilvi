@@ -1278,3 +1278,15 @@ def test_speech_in_a_language_not_picked_is_dropped_without_a_crash(monkeypatch)
     assert r.status_code == 200 and r.get_json()["rejected"] is True
     heard["language"] = None  # the engine could not tell: keep the words
     assert send().get_json()["text"]
+
+
+def test_a_long_note_does_not_eat_the_daily_limit(monkeypatch):
+    import tilda.server as srv
+    c = srv.app.test_client()
+    monkeypatch.setenv("TILDA_FREE_DAILY_CAP", "2")
+    monkeypatch.setenv("TILDA_RATE_PER_MIN", "1000")
+    h = {"X-Tilda-Device": "long-note-device"}
+    for _ in range(40):  # two uses; no audio is sent, so the route itself answers 400
+        assert c.post("/transcribe", data={"session": "s1"}, headers=h).status_code != 429
+        assert c.post("/grammar", json={"text": ""}, headers=h).status_code != 429
+    assert c.post("/transcribe", data={"session": "s1"}, headers=h).status_code == 429

@@ -46,7 +46,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 16),
               Text(tr('Welcome to Tilaya'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
               const SizedBox(height: 8),
-              Text(tr('Tell us a little about you. This stays on your phone.'), style: const TextStyle(color: kSub, fontSize: 16)),
+              Text(tr('Tell us a little about you. This stays on this device.'), style: const TextStyle(color: kSub, fontSize: 16)),
               const SizedBox(height: 24),
               TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(hintText: tr('Your name'))),
               const SizedBox(height: 24),

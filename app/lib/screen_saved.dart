@@ -80,7 +80,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             const SizedBox(width: 14),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(it.title.isEmpty ? (it.kind == 'photo' ? 'Photo' : 'Notes') : it.title,
+                                Text(it.title.isEmpty ? tr(it.kind == 'photo' ? 'Photo' : 'Notes') : it.title,
                                     maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kInk, fontSize: 18, fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 4),
                                 Text(_when(it.when), style: const TextStyle(color: kSub, fontSize: 14)),

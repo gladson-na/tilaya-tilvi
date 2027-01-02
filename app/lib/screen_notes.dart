@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -203,7 +204,7 @@ class _NotesScreenState extends State<NotesScreen> {
         final m = ScaffoldMessenger.maybeOf(context);
         m?.showSnackBar(SnackBar(
           duration: const Duration(seconds: 12),
-          content: Text('Demo limit: ${Api.demoMinutes} minutes, to protect the free speech credits until 3 December. Longer recording is built and switched off for now.'),
+          content: Text(tr('The free version stops after 5 minutes. Your notes up to here are kept.')),
         ));
         _stop();
         return;
@@ -295,8 +296,8 @@ class _NotesScreenState extends State<NotesScreen> {
           });
           _keep();
           unawaited(_extras(text).then((_) => _keep()));
-        } catch (_) {
-          _set(() => _status = 'Waiting for the network. I will keep trying while this screen is open.');
+        } catch (e) {
+          _set(() => _status = '$e'.contains('free_limit') ? Api.why(e) : 'Waiting for the network. I will keep trying while this screen is open.');
           if (_waiting.length > 40) _waiting.removeAt(0);
           break;
         }
@@ -590,7 +591,10 @@ class _NotesScreenState extends State<NotesScreen> {
         child: TilayaBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // a small phone with large text: the page scrolls instead of squashing the transcript to a line
+            child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(child: SizedBox(
+              height: math.max(box.maxHeight, MediaQuery.textScalerOf(context).scale(600)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (!_on && _spoken.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -606,10 +610,10 @@ class _NotesScreenState extends State<NotesScreen> {
                   Row(children: [
                     Icon(Icons.fiber_manual_record, size: 14, color: _on ? (_quiet ? Colors.grey : Colors.redAccent) : kSub),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(_on ? (_paused ? 'Recording paused' : 'Recording notes') : 'Transcript languages', style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
+                    Expanded(child: Text(tr(_on ? (_paused ? 'Recording paused' : 'Recording notes') : 'Transcript languages'), style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
                   ]),
-                  _picker('2nd copy, written in', _l2, (v) => _pick(true, v)),
-                  _picker('Translation in', _l3, (v) => _pick(false, v)),
+                  _picker(tr('2nd copy, written in'), _l2, (v) => _pick(true, v)),
+                  _picker(tr('Translation in'), _l3, (v) => _pick(false, v)),
                 ]),
               ),
               const SizedBox(height: 8),
@@ -627,7 +631,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     child: _shown.isEmpty && !_coloredSpeakers
                         ? Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(_on ? 'Waiting for speech…' : 'Your transcript will appear here.', style: const TextStyle(color: kSub)),
+                            child: Text(tr(_on ? 'Waiting for speech…' : 'Your transcript will appear here.'), style: const TextStyle(color: kSub)),
                           )
                         : _tab == 0 && _coloredSpeakers
                         ? SelectableText.rich(TextSpan(children: _labelledSpans()))
@@ -639,7 +643,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              TilayaStatus(text: _status, icon: _summarising ? Icons.hourglass_top : Icons.notes),
+              TilayaStatus(text: tr(_status), icon: _summarising ? Icons.hourglass_top : Icons.notes),
               const SizedBox(height: 8),
               if (!_on && !_summarising && _waiting.isNotEmpty)
                 TapScale(child: TextButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh), label: Text(tr('Try again')))),
@@ -653,7 +657,7 @@ class _NotesScreenState extends State<NotesScreen> {
                       child: TapScale(child: OutlinedButton.icon(
                         onPressed: () => _setPaused(!_paused),
                         icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
-                        label: Text(_paused ? 'Resume' : 'Pause', style: const TextStyle(fontSize: 17)),
+                        label: Text(tr(_paused ? 'Resume' : 'Pause'), style: const TextStyle(fontSize: 17)),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       )),
                     ),
@@ -688,12 +692,12 @@ class _NotesScreenState extends State<NotesScreen> {
                     child: TapScale(child: FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: _on ? const Color(0xFFB3261E) : kPrimary, foregroundColor: Colors.white),
                       onPressed: _summarising ? null : () => _once(_on ? _stop : _start),
-                      child: Text(_on ? 'Stop and make notes' : (_spoken.isEmpty ? 'Start notes' : 'Start again'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      child: Text(tr(_on ? 'Stop and make notes' : (_spoken.isEmpty ? 'Start notes' : 'Start again')), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     )),
                   ),
                 ),
               ]),
-            ]),
+            ])))),
           ),
         ),
       ),

@@ -24,6 +24,7 @@ import 'screen_capture.dart';
 import 'screen_home.dart';
 import 'demo_code_screen.dart';
 import 'screen_notes.dart';
+import 'screen_shortcuts.dart';
 import 'screen_talk.dart';
 import 'screen_translate.dart';
 import 'voice.dart';
@@ -262,10 +263,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       Api.demoCode = _style.demoCode;
       initUiLang(_style.uiLang);
       if (Platform.isWindows) {
-        unawaited(WinHotkey(_style, Mic(), onMeeting: () async {
+        unawaited((_hotkey = WinHotkey(_style, Mic(), onMeeting: () async {
           final ctx = kAppNav.currentContext;
           if (ctx != null) await showMeetingSetup(ctx, _style);
-        }).install());
+        }))!.install());
       }
       setState(() => _styleLoaded = true);
       Future.delayed(const Duration(milliseconds: 800), _startHearHome);
@@ -406,6 +407,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _open(TalkScreen(style: _style, startWith: t));
   }
 
+  WinHotkey? _hotkey;
+
   void _openClassic() {
     Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ValueListenableBuilder<int>(valueListenable: _tick, builder: (c, _, __) => _classicBuild(c))));
@@ -447,6 +450,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             _style.setupDone = false; // first run: back to the language page
           }
         }),
+      );
+    }
+    if (Platform.isWindows && !_style.shortcutsSeen) {
+      return ShortcutsScreen(
+        style: _style,
+        onDone: () {
+          setState(() => _style.shortcutsSeen = true);
+          unawaited(_style.save());
+        },
       );
     }
     return HomeScreen(
@@ -1158,6 +1170,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               TildaCard(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(width: double.infinity), // as wide as the cards below
                   Text(tr('App language'), style: TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(tr('Choose the language of the buttons and text.'), style: TextStyle(color: kSub, fontSize: 14)),
@@ -1175,8 +1188,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       title: Text(tr('Hotkey')),
                       subtitle: Text('Hold ${_style.hotKeys.map(hotkeyName).join(' + ')} to talk'),
                       trailing: TapScale(child: TextButton(
-                        onPressed: () => pickHotkeys(ctx, _style, () async => setState(() {})),
+                        onPressed: () => pickHotkeys(ctx, _style, () async {
+                          await _hotkey?.install(); // the new keys work at once, not after a restart
+                          if (ctx.mounted) setSheet(() {});
+                        }),
                         child: Text(tr('Change')),
+                      )),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(tr('Keyboard shortcuts')),
+                      subtitle: Text(tr('Practise each one')),
+                      trailing: TapScale(child: TextButton(
+                        onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(
+                            builder: (c) => ShortcutsScreen(style: _style, onDone: () => Navigator.of(c).pop()))),
+                        child: Text(tr('Open')),
                       )),
                     ),
                     const Divider(),

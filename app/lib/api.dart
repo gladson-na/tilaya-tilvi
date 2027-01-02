@@ -359,7 +359,11 @@ class Mic {
     if (_on) return true;
     if (!await _rec.hasPermission()) return false;
     _lv = onLevel;
-    await _begin();
+    try {
+      await _begin();
+    } catch (_) {
+      return false; // no microphone connected, or another program holds it
+    }
     return true;
   }
 

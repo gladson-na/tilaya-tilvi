@@ -36,14 +36,23 @@ class WinHotkey {
   final Future<void> Function() onMeeting;
   static Future<void> _noMeeting() async {}
   static const _ch = MethodChannel('tilda/hotkey');
+  /// While the shortcut lesson is open, presses go to it and do nothing else: no recording, no meeting, no capture.
+  static void Function(int id)? practice;
   bool _recording = false;
 
   Future<void> install() async {
     if (!Platform.isWindows) return;
     _ch.setMethodCallHandler((c) async {
       final id = c.arguments as int;
+      if (practice != null) {
+        if (c.method == 'down') practice!(id);
+        return;
+      }
       if (c.method == 'down' && id == kDictationId) await _down();
-      if (c.method == 'down' && id == kMeetingId) await onMeeting();
+      if (c.method == 'down' && id == kMeetingId) {
+        await _ch.invokeMethod('raise'); // pressed from Zoom: the question must be seen
+        await onMeeting();
+      }
       if (c.method == 'down' && id == kCaptureId) await _capture();
       if (c.method == 'up' && id == kDictationId) await _up();
       if (c.method == 'cancel' && id == kDictationId) await _cancel(); // more keys were added: a different shortcut

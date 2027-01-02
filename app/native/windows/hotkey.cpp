@@ -78,8 +78,9 @@ void Evaluate() {
 LRESULT CALLBACK KeyProc(int code, WPARAM wparam, LPARAM lparam) {
   if (code == HC_ACTION && !g_combos.empty()) {
     const auto* k = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lparam);
-    // Ignore our own typing (injected keys), so it cannot start a loop.
-    if (!(k->flags & LLKHF_INJECTED)) {
+    // Ignore our own typing (injected keys), so it cannot start a loop. The automatic tests press keys this way, so they may ask for them.
+    static const bool test_keys = GetEnvironmentVariableW(L"TILDA_TEST_KEYS", nullptr, 0) > 0;
+    if (test_keys || !(k->flags & LLKHF_INJECTED)) {
       bool down = wparam == WM_KEYDOWN || wparam == WM_SYSKEYDOWN;
       bool up = wparam == WM_KEYUP || wparam == WM_SYSKEYUP;
       if (down || up) {
@@ -307,7 +308,15 @@ void RaiseApp() {
   HWND w = FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", nullptr);
   if (!w) return;
   if (IsIconic(w)) ShowWindow(w, SW_RESTORE);
+  // Windows only lets the program in use hand over the front. Joining its input thread for a moment makes the request count.
+  HWND front = GetForegroundWindow();
+  if (front == w) return;
+  DWORD me = GetCurrentThreadId();
+  DWORD other = front ? GetWindowThreadProcessId(front, nullptr) : 0;
+  bool joined = other && other != me && AttachThreadInput(me, other, TRUE);
+  BringWindowToTop(w);
   SetForegroundWindow(w);
+  if (joined) AttachThreadInput(me, other, FALSE);
 }
 
 }  // namespace
@@ -341,6 +350,9 @@ void RegisterHotkey(flutter::BinaryMessenger* messenger) {
           EncodableValue got = GrabRegion();
           RaiseApp();
           result->Success(got);
+        } else if (call.method_name() == "raise") {
+          RaiseApp();
+          result->Success();
         } else if (call.method_name() == "typeText") {
           const auto* text = std::get_if<std::string>(call.arguments());
           if (text) TypeText(*text);

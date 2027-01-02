@@ -47,6 +47,8 @@ class _SetupScreenState extends State<SetupScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // everything but the button scrolls, so it also fits a small phone or window
+              Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (widget.onBack != null)
                 TapScale(child: IconButton(
                   onPressed: widget.onBack,
@@ -69,20 +71,16 @@ class _SetupScreenState extends State<SetupScreen> {
               const SizedBox(height: 14),
               Text(tr('Languages I speak'), style: const TextStyle(color: kSub, fontSize: 14, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final e in kLangs.entries)
-                      FilterChip(
-                        label: Text(e.value),
-                        selected: _picked.contains(e.key),
-                        showCheckmark: true,
-                        onSelected: (v) => setState(() => v ? _picked.add(e.key) : _picked.remove(e.key)),
-                      ),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final e in kLangs.entries)
+                  FilterChip(
+                    label: Text(e.value),
+                    selected: _picked.contains(e.key),
+                    showCheckmark: true,
+                    onSelected: (v) => setState(() => v ? _picked.add(e.key) : _picked.remove(e.key)),
+                  ),
+              ]),
+              const SizedBox(height: 16),
               Text(tr('Write my notes in'), style: TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700)),
               DropdownButton<String>(
                 isExpanded: true,
@@ -92,13 +90,14 @@ class _SetupScreenState extends State<SetupScreen> {
                 items: [for (final e in kLangs.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setState(() => _notes = v ?? _notes),
               ),
+              ]))),
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: TapScale(child: FilledButton(
                   onPressed: _picked.isEmpty ? null : _go,
-                  child: Text(_picked.isEmpty ? 'Pick at least one language' : 'Continue', style: const TextStyle(fontSize: 18)),
+                  child: Text(tr(_picked.isEmpty ? 'Pick at least one language' : 'Continue'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18)),
                 )),
               ),
             ]),
@@ -187,9 +186,9 @@ class HomeScreen extends StatelessWidget {
                       MaterialPageRoute<void>(builder: (_) => const SavedScreen()),
                     ),
                     icon: const Icon(Icons.bookmark_border),
-                    tooltip: 'Saved',
+                    tooltip: tr('Saved'),
                   ),
-                  SettingsGear(onPressed: onSettings, icon: Icons.settings_outlined, tooltip: 'Settings'),
+                  SettingsGear(onPressed: onSettings, icon: Icons.settings_outlined, tooltip: tr('Settings')),
                 ]),
                 const SizedBox(height: 24),
                 const _UpdateBanner(),
@@ -244,8 +243,8 @@ class _HomeTool extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                Text(description, style: const TextStyle(color: kSub)),
+                Text(tr(title), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text(tr(description), style: const TextStyle(color: kSub)),
               ]),
             ),
             const Icon(Icons.chevron_right, color: kSub),

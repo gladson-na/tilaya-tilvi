@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 
 import 'api.dart';
+import 'l10n.dart';
 import 'personal_style.dart';
 import 'voice.dart';
 import 'widgets.dart';
@@ -183,7 +184,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
       decoration: BoxDecoration(color: me ? kMint : kPeach, borderRadius: BorderRadius.circular(24), border: rec ? Border.all(color: kPrimary, width: 2.5) : null),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text(me ? 'You' : 'Other person', style: const TextStyle(color: kSub, fontSize: 16, fontWeight: FontWeight.w600)),
+          Text(tr(me ? 'You' : 'Other person'), style: const TextStyle(color: kSub, fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(width: 10),
           Expanded(
             child: DropdownButton<String>(
@@ -202,7 +203,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
         Expanded(
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(read.isEmpty ? 'Tap and hold the button to speak' : read, style: TextStyle(color: read.isEmpty ? kSub : kInk, fontSize: read.isEmpty ? 18 : 28, fontWeight: FontWeight.w700, height: 1.25)),
+              Text(read.isEmpty ? tr('Tap and hold the button to speak') : read, style: TextStyle(color: read.isEmpty ? kSub : kInk, fontSize: read.isEmpty ? 18 : 28, fontWeight: FontWeight.w700, height: 1.25)),
               if (said.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -231,7 +232,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.mic, color: Colors.white),
                 const SizedBox(width: 8),
-                Text(rec ? 'Speak now...' : 'Hold to speak',
+                Text(tr(rec ? 'Speak now...' : 'Hold to speak'),
                     style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
               ]),
             ),
@@ -254,7 +255,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
         child: Semantics(
           liveRegion: true,
           child: Text(
-            _status.isEmpty ? 'Translate' : _status,
+            tr(_status.isEmpty ? 'Translate' : _status),
             textAlign: TextAlign.center,
             style: const TextStyle(color: kInk, fontWeight: FontWeight.w700),
           ),

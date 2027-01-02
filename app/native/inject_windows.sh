@@ -9,3 +9,9 @@ sed -i 's/RegisterPlugins(flutter_controller_->engine());/RegisterPlugins(flutte
 sed -i 's/"flutter_window.cpp"/"flutter_window.cpp"\n  "hotkey.cpp"/' "$R/CMakeLists.txt"
 grep -c "RegisterHotkey" "$R/flutter_window.cpp"
 grep -c "hotkey.cpp" "$R/CMakeLists.txt"
+# Tilaya's own name and logo on the window and the taskbar. ProductName stays: Windows names the app's data folder after it.
+cp native/icons/app_icon.ico "$R/resources/app_icon.ico"
+sed -i 's/L"tilda_app"/L"Tilaya"/' "$R/main.cpp"
+sed -i '/"FileDescription"/s/tilda_app/Tilaya/' "$R/Runner.rc"
+grep -c 'L"Tilaya"' "$R/main.cpp"
+grep -c '"FileDescription", "Tilaya"' "$R/Runner.rc"

@@ -53,8 +53,8 @@ class _DemoCodeScreenState extends State<DemoCodeScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Center(child: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(tr('Do you have a demo code?'),
@@ -69,7 +69,7 @@ class _DemoCodeScreenState extends State<DemoCodeScreen> {
                   controller: _code,
                   autofocus: true,
                   decoration: InputDecoration(
-                      hintText: 'Enter the code', border: const OutlineInputBorder(), errorText: _bad ? tr('That code is not valid. Check it and try again.') : null, errorMaxLines: 3),
+                      hintText: tr('Enter the code'), border: const OutlineInputBorder(), errorText: _bad ? tr('That code is not valid. Check it and try again.') : null, errorMaxLines: 3),
                 ),
                 const SizedBox(height: 16),
                 TapScale(child: FilledButton(
@@ -86,11 +86,11 @@ class _DemoCodeScreenState extends State<DemoCodeScreen> {
                 const SizedBox(height: 12),
                 TapScale(child: OutlinedButton(
                   onPressed: () => _finish(''),
-                  child: const Padding(padding: EdgeInsets.all(12), child: Text("No, I don't")),
+                  child: Padding(padding: const EdgeInsets.all(12), child: Text(tr("No, I don't"))),
                 )),
               ],
             ],
-          ),
+          ))),
         ),
       ),
     );
