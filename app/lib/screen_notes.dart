@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -590,7 +591,10 @@ class _NotesScreenState extends State<NotesScreen> {
         child: TilayaBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // a small phone with large text: the page scrolls instead of squashing the transcript to a line
+            child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(child: SizedBox(
+              height: math.max(box.maxHeight, MediaQuery.textScalerOf(context).scale(600)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (!_on && _spoken.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -608,8 +612,8 @@ class _NotesScreenState extends State<NotesScreen> {
                     const SizedBox(width: 8),
                     Expanded(child: Text(tr(_on ? (_paused ? 'Recording paused' : 'Recording notes') : 'Transcript languages'), style: const TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 16))),
                   ]),
-                  _picker('2nd copy, written in', _l2, (v) => _pick(true, v)),
-                  _picker('Translation in', _l3, (v) => _pick(false, v)),
+                  _picker(tr('2nd copy, written in'), _l2, (v) => _pick(true, v)),
+                  _picker(tr('Translation in'), _l3, (v) => _pick(false, v)),
                 ]),
               ),
               const SizedBox(height: 8),
@@ -693,7 +697,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   ),
                 ),
               ]),
-            ]),
+            ])))),
           ),
         ),
       ),
