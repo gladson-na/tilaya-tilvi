@@ -587,7 +587,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   }
 }
 
-/// The two dotted lines that split a phrase bubble into three parts.
+/// The marks that split a phrase bubble into three parts.
 class _DotsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -597,9 +597,9 @@ class _DotsPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var k = 1; k <= 2; k++) {
       final x = size.width * k / 3;
-      for (double y = 8; y < size.height - 6; y += 8) {
-        canvas.drawLine(Offset(x, y), Offset(x, y + 3), p);
-      }
+      // short marks at the top and bottom edge only, so they never cut through the words
+      canvas.drawLine(Offset(x, 3), Offset(x, 8), p);
+      canvas.drawLine(Offset(x, size.height - 8), Offset(x, size.height - 3), p);
     }
   }
 
