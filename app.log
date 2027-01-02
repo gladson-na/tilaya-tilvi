@@ -1,0 +1,27 @@
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(127)] Using the Impeller rendering backend (OpenGLESSDF).
+SpeechToTextWindowsPlugin created
+Method called: initialize
+Initializing SAPI speech recognition...
+SAPI speech recognition initialized successfully!
+Method called: listen
+Starting speech recognition...
+Failed to activate dictation. HRESULT: 80070490
+Method called: stop
+Method called: stop
+Method called: stop
+Method called: stop
+Method called: stop
+Method called: stop
+Method called: listen
+Starting speech recognition...
+Failed to activate dictation. HRESULT: 80070490
+Method called: stop
+Method called: stop
+Method called: stop
+Method called: stop
+Method called: listen
+Starting speech recognition...
+Failed to activate dictation. HRESULT: 80070490
+Method called: stop
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(127)] Using the Impeller rendering backend (OpenGLESSDF).
+SpeechToTextWindowsPlugin created
