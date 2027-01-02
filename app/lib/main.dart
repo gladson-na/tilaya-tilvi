@@ -1170,6 +1170,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               TildaCard(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(width: double.infinity), // as wide as the cards below
                   Text(tr('App language'), style: TextStyle(color: kInk, fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(tr('Choose the language of the buttons and text.'), style: TextStyle(color: kSub, fontSize: 14)),

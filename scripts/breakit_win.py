@@ -87,6 +87,8 @@ def row(what, fn):
 
 def first_open():
     see("Speak your language", 40)
+    if win().window_text() != "Tilaya":
+        raise AssertionError("window title: " + win().window_text())
 
 
 def languages():
