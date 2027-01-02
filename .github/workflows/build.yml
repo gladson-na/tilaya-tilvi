@@ -188,13 +188,6 @@ jobs:
     needs: [release]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Talk answers on the live server
-        run: |
-          for i in $(seq 1 10); do
-            OUT=$(curl -sS --max-time 90 -X POST https://tilda-backend-opfj.onrender.com/talk -H 'Content-Type: application/json' \
-              -d '{"lang":"en-IN","messages":[{"role":"user","content":"Tell me what all information you can give me."}]}' || true)
-            echo "$OUT" | cut -c1-600
-            echo "$OUT" | grep -q '"text"' && exit 0
-            sleep 30
-          done
-          exit 1
+        run: python3 scripts/live_check.py quick

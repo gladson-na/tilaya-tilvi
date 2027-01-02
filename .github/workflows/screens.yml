@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id: { description: "build-apps run to test (empty: the released app)", default: "" }
-      only: { description: "phone or windows (empty: both)", default: "" }
+      only: { description: "phone, windows or live (empty: phone and windows)", default: "" }
 permissions:
   contents: write
   actions: read
@@ -18,7 +18,7 @@ env:
   TILDA_DEMO_CODES: '{"amber-owl-11":{"minutes":30,"expires":"2099-01-01"}}'
 jobs:
   phone:
-    if: inputs.only != 'windows'
+    if: inputs.only == '' || inputs.only == 'phone'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -66,7 +66,7 @@ jobs:
           git add -A && git commit -q -m "${{ inputs.run_id || 'released app' }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B
 
   windows:
-    if: inputs.only != 'phone'
+    if: inputs.only == '' || inputs.only == 'windows'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults: { run: { shell: bash } }
@@ -95,3 +95,10 @@ jobs:
         run: |
           cd shots-win && git init -q -b $B && git config user.name ci && git config user.email ci@example.com
           git add -A && git commit -q -m "${{ inputs.run_id || 'released app' }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B
+
+  live:
+    if: inputs.only == 'live'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/live_check.py
