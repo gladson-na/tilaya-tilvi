@@ -131,11 +131,15 @@ def lesson_start():
 def meeting_from_elsewhere():
     close_all(); pad = subprocess.Popen(["notepad.exe"]); time.sleep(4)
     try:
+        front = ctypes.windll.user32.GetForegroundWindow
+        if front() == win().handle:
+            raise AssertionError("test problem: Notepad never took the front")
         press("Ctrl", "Shift", "Space"); see("Start a meeting", 8)
-        front = ctypes.windll.user32.GetForegroundWindow()
-        if front != win().handle:
+        ImageGrab.grab().save(OUT / "meeting-over-notepad.png")
+        ok = front() == win().handle
+        click("^Cancel$")
+        if not ok:
             raise AssertionError("Tilaya did not come to the front")
-        ImageGrab.grab().save(OUT / "meeting-over-notepad.png"); click("^Cancel$")
     finally:
         pad.kill()
 

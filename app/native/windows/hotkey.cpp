@@ -308,7 +308,15 @@ void RaiseApp() {
   HWND w = FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", nullptr);
   if (!w) return;
   if (IsIconic(w)) ShowWindow(w, SW_RESTORE);
+  // Windows only lets the program in use hand over the front. Joining its input thread for a moment makes the request count.
+  HWND front = GetForegroundWindow();
+  if (front == w) return;
+  DWORD me = GetCurrentThreadId();
+  DWORD other = front ? GetWindowThreadProcessId(front, nullptr) : 0;
+  bool joined = other && other != me && AttachThreadInput(me, other, TRUE);
+  BringWindowToTop(w);
   SetForegroundWindow(w);
+  if (joined) AttachThreadInput(me, other, FALSE);
 }
 
 }  // namespace

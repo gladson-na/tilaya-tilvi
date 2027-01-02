@@ -30,9 +30,8 @@ Future<void> showMeetingSetup(BuildContext context, PersonalStyle style) async {
       return AlertDialog(
         title: Text(tr('Start a meeting')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
             ChoiceChip(label: Text(tr('Audio (in person)')), selected: !video, onSelected: (_) => set(() => video = false)),
-            const SizedBox(width: 8),
             ChoiceChip(label: Text(tr('Video (Zoom, YouTube)')), selected: video, onSelected: (_) => set(() => video = true)),
           ]),
           const SizedBox(height: 16),
