@@ -1,0 +1,12 @@
+Running on test
+ > Flow 08
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Tap on point (91%,9%)... COMPLETED
+Assert that ".*App language.*" is visible... COMPLETED
+Scrolling DOWN until ".*For testing.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+Tap on ".*For testing.*"... COMPLETED
+Scrolling DOWN until ".*Server address.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering disabled... COMPLETED
+Tap on ".*Server address.*"... COMPLETED

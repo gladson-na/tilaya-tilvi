@@ -1,0 +1,11 @@
+Running on test
+ > Flow 07
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Tap on "Skip"... COMPLETED
+Assert that ".*What can I help with.*" is visible... COMPLETED
+Assert that ".*Read text from a photo.*" is visible... COMPLETED
+Assert that ".*Turn speech into notes.*" is visible... COMPLETED
+Assert that ".*Two people, two languages.*" is visible... COMPLETED

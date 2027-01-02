@@ -1,0 +1,40 @@
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://10.1.1.23:8000
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [02/Jan/2027 11:55:26] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:04:04] "POST /code HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:04:46] "POST /code HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:05:06] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:05:26] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:05:45] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:06:04] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:06:24] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:06:35] "POST /talk HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:06:36] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [02/Jan/2027 12:06:48] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:06:56] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:07:26] "POST /talk HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:07:26] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [02/Jan/2027 12:07:47] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:07:51] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:07:51] "POST /translate HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:07:51] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [02/Jan/2027 12:08:12] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:08:33] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:08:44] "POST /read HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:08:45] "[35m[1mPOST /speak HTTP/1.1[0m" 503 -
+127.0.0.1 - - [02/Jan/2027 12:09:28] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:09:45] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:09:54] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:09:54] "POST /summary HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:10:36] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:10:53] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:11:03] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:11:03] "POST /summary HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:15:04] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:15:04] "POST /transcribe HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 12:15:04] "POST /summary HTTP/1.1" 200 -
