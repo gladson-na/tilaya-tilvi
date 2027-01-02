@@ -70,4 +70,22 @@ void main() {
     final done = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Done'));
     expect(done.onPressed, isNull);
   });
+
+  testWidgets('voice setup: every phrase, the mic and Done are on one screen, nothing to scroll for', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final (size, scale) in const [(Size(360, 640), 0.6), (Size(393, 800), 0.8), (Size(1000, 680), 0.6)]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(),
+        // the test font is about twice as wide as a real one
+        builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+        home: CallWordsScreen(style: PersonalStyle(), onDone: () {}),
+      ));
+      await tester.tap(find.text('Hey Tilaya')); // the fullest page: a phrase picked, with its "Hear it" button
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      expect(pos.maxScrollExtent, 0, reason: 'at $size there must be nothing below the edge');
+    }
+  });
 }

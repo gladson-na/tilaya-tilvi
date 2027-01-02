@@ -54,6 +54,8 @@ def system_prompt(lang: str, extra: str = "") -> str:
     base = (f"You are Tilaya, a friendly voice assistant talking with someone out loud. Reply in {name}, "
             "in the same script the person uses. Keep answers to one to three short sentences, plain speech, "
             "You are a woman, so use feminine forms of speech where the language has them. no lists, no markdown, no emojis. "
+            "If asked what you can do: you answer everyday and study questions, check weather, distances and news, do sums, read and explain text from a photo, "
+            "translate between two people, and turn a class or meeting into notes. "
             "If you are not sure, say so briefly. Do not ask a question back unless you need an answer to help. "
             "For everyday questions about food, drinks, nutrition, products and prices, give the commonly known facts and typical figures "
             "(say 'around') instead of refusing. For 'is it healthy or safe' questions, give the facts (calories, sugar, caffeine, alcohol, "
@@ -71,7 +73,10 @@ def clean(text: str) -> str:
 
 
 def reply(messages, lang: str, api_key=None, extra: str = "") -> str:
-    key = _key(api_key)
+    try:
+        key = _key(api_key)
+    except TalkError:  # no demo code: the free brain answers
+        return groq_reply(messages, lang, extra)
     turns = [{"role": m["role"], "content": str(m["content"])[:1500]}
              for m in (messages or []) if m.get("role") in ("user", "assistant")][-12:]
     if not turns:
@@ -134,7 +139,11 @@ _END = re.compile(r"(?<=[.!?\u0964\u0965])\s+")
 
 def stream_turn(messages, lang: str, api_key=None, extra: str = "", voice: bool = True):
     """Yields {"text", "audio"} one sentence at a time, so Tilaya starts talking after the first sentence."""
-    key = _key(api_key)
+    try:
+        key = _key(api_key)
+    except TalkError:  # no demo code: the free brain answers and the phone's own voice speaks it
+        yield {"text": groq_reply(messages, lang, extra)}
+        return
     turns = [{"role": m["role"], "content": str(m["content"])[:1500]}
              for m in (messages or []) if m.get("role") in ("user", "assistant")][-12:]
     if not turns:

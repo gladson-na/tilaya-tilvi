@@ -419,19 +419,20 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(18, 2, 18, 4),
+              // everything on one screen: two phrases a row, and the microphone never below the edge
               child: Column(children: [
-                const TilayaMark(size: 48),
-                const SizedBox(height: 12),
-                Text(tr('Say hello to Tilaya'), textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+                Text(tr('Say hello to Tilaya'), textAlign: TextAlign.center, style: TextStyle(color: kPrimary, fontSize: 24, fontWeight: FontWeight.w800, height: 1.1)),
                 const SizedBox(height: 4),
-                Text(tr('Tap a phrase, then tap the mic and say it three times.'), textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 16)),
-                const SizedBox(height: 14),
-                for (final k in _rows) _pill(k),
-                const SizedBox(height: 4),
+                Text(tr('Tap a phrase, then tap the mic and say it three times.'), textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 15)),
+                const SizedBox(height: 10),
+                LayoutBuilder(
+                  builder: (context, box) => Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                    for (final k in _rows) SizedBox(width: (box.maxWidth.clamp(0, 560) - 8) / 2, child: _pill(k)),
+                  ]),
+                ),
                 _listenButton(),
-                const SizedBox(height: 6),
                 _status(),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 _micButton(),
               ]),
             ),
@@ -481,7 +482,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
               }
 
               return Container(
-                height: 54,
+                height: 48,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(27),
                   border: Border.all(color: on ? kPrimary : const Color(0xFFB5C4BF), width: on ? 2.2 : 1.2),
@@ -491,10 +492,10 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
                   child: Stack(alignment: Alignment.center, children: [
                     Row(children: [for (var i = 0; i < 3; i++) Expanded(child: ColoredBox(color: seg(i), child: const SizedBox.expand()))]),
                     Positioned.fill(child: CustomPaint(painter: _DotsPainter())),
-                    Row(mainAxisSize: MainAxisSize.min, children: [
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (n >= 3) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.check_circle, color: kPrimary, size: 24)),
-                      Text('${CallWords.label(k)} Tilaya', style: TextStyle(color: kInk, fontSize: 21, fontWeight: on ? FontWeight.w800 : FontWeight.w700)),
-                    ]),
+                      Text('${CallWords.label(k)} Tilaya', style: TextStyle(color: kInk, fontSize: 18, fontWeight: on ? FontWeight.w800 : FontWeight.w700)),
+                    ]))),
                   ]),
                 ),
               );
@@ -547,7 +548,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
     } else {
       top = Text(tr('Pick a phrase, then tap the mic.'), textAlign: TextAlign.center, style: TextStyle(color: kSub, fontSize: 17));
     }
-    return ConstrainedBox(constraints: const BoxConstraints(minHeight: 88), child: Center(child: top));
+    return ConstrainedBox(constraints: const BoxConstraints(minHeight: 64), child: Center(child: top));
   }
 
   Widget _micButton() {
@@ -559,12 +560,12 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
         child: TapScale(child: GestureDetector(
           onTap: _mic,
           child: Container(
-            width: 84,
-            height: 84,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _proc ? const Color(0xFF9AA7A3) : (_listening ? _red : kPrimary)),
             child: _proc
-                ? const Padding(padding: EdgeInsets.all(26), child: CircularProgressIndicator(strokeWidth: 4, color: Colors.white))
-                : Icon(_listening ? Icons.stop_rounded : Icons.mic, color: Colors.white, size: 42),
+                ? const Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(strokeWidth: 4, color: Colors.white))
+                : Icon(_listening ? Icons.stop_rounded : Icons.mic, color: Colors.white, size: 36),
           ),
         )),
       ),
@@ -586,7 +587,7 @@ class _CallWordsScreenState extends State<CallWordsScreen> with SingleTickerProv
   }
 }
 
-/// The two dotted lines that split a phrase bubble into three parts.
+/// The marks that split a phrase bubble into three parts.
 class _DotsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -596,9 +597,9 @@ class _DotsPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var k = 1; k <= 2; k++) {
       final x = size.width * k / 3;
-      for (double y = 8; y < size.height - 6; y += 8) {
-        canvas.drawLine(Offset(x, y), Offset(x, y + 3), p);
-      }
+      // short marks at the top and bottom edge only, so they never cut through the words
+      canvas.drawLine(Offset(x, 3), Offset(x, 8), p);
+      canvas.drawLine(Offset(x, size.height - 8), Offset(x, size.height - 3), p);
     }
   }
 

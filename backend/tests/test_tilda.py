@@ -1290,3 +1290,60 @@ def test_a_long_note_does_not_eat_the_daily_limit(monkeypatch):
         assert c.post("/transcribe", data={"session": "s1"}, headers=h).status_code != 429
         assert c.post("/grammar", json={"text": ""}, headers=h).status_code != 429
     assert c.post("/transcribe", data={"session": "s1"}, headers=h).status_code == 429
+
+
+def _free_user(monkeypatch):
+    """The real server as most people meet it: both keys set, no demo code, so only Groq may be called."""
+    import tilda.server as srv
+    import requests as rq
+    monkeypatch.delenv("TILDA_FAKE", raising=False)
+    monkeypatch.setenv("SARVAM_API_KEY", "s")
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    monkeypatch.setenv("TILDA_RATE_PER_MIN", "1000")
+    class R:
+        status_code, headers, text = 200, {}, ""
+        def __init__(self, content): self.content_ = content
+        def json(self): return {"choices": [{"message": {"content": self.content_}}]}
+    def post(url, **k):
+        assert "groq.com" in url, "a free user must never reach the paid engine: " + url
+        return R('{"text": "free answer", "original": "x", "intent": "answer", "reply": "free answer"}')
+    monkeypatch.setattr(rq, "post", post)
+    return srv.app.test_client()
+
+
+def test_free_users_get_answers_without_a_demo_code(monkeypatch):
+    c = _free_user(monkeypatch)
+    msgs = [{"role": "user", "content": "Tell me what all information you can give me."}]
+    for headers in ({}, {"X-Tilda-Demo": "wrong-code"}):
+        talk = c.post("/talk", json={"messages": msgs, "lang": "en-IN"}, headers=headers).get_data(as_text=True)
+        assert "free answer" in talk, talk
+        assert "free answer" in c.post("/chat", json={"messages": msgs, "lang": "en-IN"}, headers=headers).get_data(as_text=True)
+
+
+def test_no_other_feature_needs_a_demo_code(monkeypatch):
+    c = _free_user(monkeypatch)
+    words = "Photosynthesis is how plants make food from sunlight, water and air."
+    for path, body in {
+        "/translate": {"text": words, "source": "en-IN", "target": "hi-IN"},
+        "/translit": {"text": words, "lang": "en-IN", "target": "hi-IN"},
+        "/summary": {"text": words, "lang": "en-IN"},
+        "/grammar": {"text": words, "lang": "en-IN"},
+        "/read": {"image": "a" * 200, "lang": "en-IN"},
+        "/describe": {"image": "a" * 200, "lang": "en-IN"},
+        "/ask": {"question": "what is this", "text": words, "messages": [{"role": "user", "content": words}], "lang": "en-IN"},
+        "/act": {"text": "open the camera"},
+    }.items():
+        r = c.post(path, json=body)
+        assert r.status_code == 200 and "API_KEY" not in r.get_data(as_text=True), (path, r.status_code, r.get_data(as_text=True)[:200])
+
+
+
+def test_questions_about_tilaya_are_not_looked_up(monkeypatch):
+    from tilda import tools
+    monkeypatch.setattr(tools, "web_answer", lambda *a, **k: "WEB")
+    ask = lambda q: tools.context_for([{"role": "user", "content": q}])["intent"]
+    for q in ("Taliya tell me what all information you can give me.", "Why you are unable to answer me? What is the problem?", "what can you do", "Who are you?"):
+        assert ask(q) is None, q
+    for q in ("What is the price of petrol today in Mumbai?", "What news can you give me about the election today?",
+              "What medicine can you give me info on, the price of Dolo?", "What is the gold price, can you tell me?"):
+        assert ask(q) == "live", q
