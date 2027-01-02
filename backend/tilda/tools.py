@@ -559,6 +559,12 @@ def _is_sum(text: str) -> bool:
     return bool(CALC_RE.search(text)) and (len(re.findall(r"\d+", text)) >= 2 or len(NUMWORDS_RE.findall(text)) >= 2)
 
 
+ABOUT_RE = re.compile(  # only when nothing else is asked: "what news can you give me" must still be looked up
+    r"\b(?:what|how)(?: all| else| kind of| type of| sort of)?(?: things?| information| info)?(?: all)? (?:can you|you can|do you|could you)(?: all)? "
+    r"(?:do|help|give|tell|offer|answer)(?: me| us| with)?(?: for me)?[\s.?!]*$|\bwho are you[\s.?!]*$|"
+    r"\bwhy\b.{0,12}\byou\b.{0,12}\b(?:unable|not able|can.?t|cannot|not)\b.{0,12}\banswer(?:ing)?(?: me| my questions?)?\b", re.I)
+
+
 def context_for(messages, lat=None, lon=None) -> dict:
     """What Tilaya should know before she answers: {"extra": text for the model, "intent": name or None}."""
     last = ""
@@ -597,6 +603,8 @@ def context_for(messages, lat=None, lon=None) -> dict:
             if lat is None or lon is None:
                 return {"intent": "weather", "extra": "LIVE DATA: the user's location is not shared, so you cannot check the weather. Say that, and ask which area they are in."}
             return {"intent": "weather", "extra": "LIVE DATA: " + weather(lat, lon)}
+        if ABOUT_RE.search(last):  # a question about Tilaya herself: nothing to look up
+            return {"extra": "", "intent": None}
         static = bool(STATIC_RE.search(last)) and not LIVE_RE.search(last) and not NEARBY_RE.search(last)
         if (LIVE_RE.search(last) or NEARBY_RE.search(last) or (INFO_RE.search(last) and len(last.split()) >= 3)) and not static and not _is_sum(last) and not CHAT_RE.search(last):
             where, cc = "", ""

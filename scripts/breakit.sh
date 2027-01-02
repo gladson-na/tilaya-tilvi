@@ -56,6 +56,12 @@ row "315-letter name at sign-up does not break the page" <<E
 - tapOn: {text: "Continue"}
 - extendedWaitUntil: {visible: ".*Say hello to Tilaya.*", timeout: 15000}
 E
+row "Voice setup: all five phrases, the mic and Done on one screen" <<E
+- tapOn: ".*Hey Tilaya.*"
+- assertVisible: ".*Arre.*Tilaya.*"
+- assertVisible: ".*Start speaking.*"
+- assertVisible: "Done"
+E
 row "Skip voice setup: Home shows all four tools" <<E
 - tapOn: "Skip"
 - extendedWaitUntil: {visible: ".*What can I help with.*", timeout: 15000}
